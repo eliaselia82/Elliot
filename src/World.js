@@ -139,6 +139,21 @@ export class World {
     this.resources.push({x,z,type:'stone',amount:2,meshes:[group],collider});
   }
 
+  addMetal(x,z){
+    const y=this.heightAt(x,z),group=new THREE.Group();
+    const oreMat=new THREE.MeshStandardMaterial({color:0x697b83,metalness:.72,roughness:.32});
+    const crystalMat=new THREE.MeshStandardMaterial({color:0xb5c8cb,metalness:.82,roughness:.24});
+    for(let i=0;i<4;i++){
+      const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+Math.random()*.35,0),i%2?oreMat:crystalMat);
+      shard.position.set((Math.random()-.5)*.8,.35+Math.random()*.45,(Math.random()-.5)*.7);
+      shard.rotation.set(Math.random(),Math.random()*Math.PI,Math.random());
+      shard.scale.y=1.3;shard.castShadow=true;shard.receiveShadow=true;group.add(shard);
+    }
+    group.position.set(x,y,z);this.scene.add(group);
+    const collider=this.collision.addBox(x,z,.85,.8,{mesh:group});
+    this.resources.push({x,z,type:'metal',amount:2,meshes:[group],collider});
+  }
+
   buildForest(){
     for(let i=0;i<118;i++){
       const x=(Math.random()-.5)*124,z=(Math.random()-.5)*124,r=Math.hypot(x,z);
@@ -149,6 +164,11 @@ export class World {
       const x=(Math.random()-.5)*116,z=(Math.random()-.5)*116,r=Math.hypot(x,z);
       if(r<11||r>67)continue;
       this.addRock(x,z);
+    }
+    // Rare metallic ore deposits are placed farther from the starting clearing.
+    for(let i=0;i<10;i++){
+      const a=Math.random()*Math.PI*2,r=35+Math.random()*28;
+      this.addMetal(Math.cos(a)*r,Math.sin(a)*r);
     }
     const berryMat=new THREE.MeshStandardMaterial({color:0xb84d55,roughness:.72});
     for(let i=0;i<30;i++){
