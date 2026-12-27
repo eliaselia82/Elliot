@@ -18,7 +18,7 @@ export class CameraController {
       3.8+this.pitch*5,
       Math.cos(this.yaw)*this.distance
     ));
-    const safe=this.collision.clipSegment(target,desired,.28);
+    const safe=this.collision.clipSegment(target,desired,.28,target.y,.5);
     this.camera.position.lerp(safe,1-Math.pow(.001,dt));
     this.camera.lookAt(target);
   }
