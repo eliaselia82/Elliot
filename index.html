@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Blockvärlden – Överlevnad</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial;background:#8bd0f0;color:#fff}
+    canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #183326}
+    .panel{background:#10251dcc;border:1px solid #ffffff44;border-radius:12px;padding:10px 14px;backdrop-filter:blur(6px)}
+    #brand{position:absolute;top:14px;left:14px;font-weight:900;font-size:20px;letter-spacing:.5px}
+    #stats{position:absolute;top:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    #inventory{position:absolute;left:14px;bottom:14px;line-height:1.8}
+    #help{position:absolute;right:14px;bottom:14px;max-width:280px;line-height:1.6;font-size:13px}
+    #message{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-weight:800;font-size:20px;text-align:center;opacity:0;transition:opacity .2s}
+    #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px}
+    #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#173c4dcc,#10251ddd);z-index:5}
+    #start .card{max-width:520px;margin:20px;text-align:center;padding:30px;border-radius:20px;background:#142e27;border:1px solid #ffffff55;box-shadow:0 20px 70px #0008}
+    button{border:0;border-radius:10px;padding:13px 22px;background:#f4c542;color:#25351f;font-weight:900;font-size:16px;cursor:pointer}
+    #start p{color:#d5e8d8;line-height:1.6}
+    @media(max-width:650px){#help{display:none}#stats{left:14px;top:62px;right:auto;justify-content:flex-start}#brand{font-size:17px}#inventory{font-size:13px}}
+  </style>
+</head>
+<body>
+  <div id="start"><div class="card"><div style="font-size:44px">🌲 🧱 ⛏️</div><h1>BLOCKVÄRLDEN</h1><p>Utforska ön, samla trä och sten och bygg ditt eget lilla skydd. En första spelbar 3D-prototyp!</p><p><b>WASD</b> gå · <b>Mus</b> titta · <b>Space</b> hoppa · <b>E</b> samla · <b>B</b> byggläge · <b>Klick</b> placera</p><button id="play">SPELA</button></div></div>
+  <div id="hud">
+    <div id="brand" class="panel">🧱 BLOCKVÄRLDEN</div>
+    <div id="stats"><div class="panel">❤️ <span id="health">100</span></div><div class="panel">☀️ Dag <span id="day">1</span></div></div>
+    <div id="inventory" class="panel">🎒 INVENTARIE<br>🪵 Trä: <b id="wood">0</b><br>🪨 Sten: <b id="stone">0</b><br>🏠 Byggdelar: <b id="builds">0</b></div>
+    <div id="help" class="panel"><b>KONTROLLER</b><br>WASD – gå · Mus – kamera<br>Space – hoppa · E – samla<br>B – byggläge · Klick – bygg<br>Esc – släpp musen</div>
+    <div id="message"></div><div id="crosshair">+</div>
+  </div>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd0f0);scene.fog=new THREE.Fog(0x8bd0f0,35,100);
+    const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,180);
+    const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xdff4ff,0x557044,2));
+    const sun=new THREE.DirectionalLight(0xfff1cf,2.1);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+    const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+    const grass=mat(0x68b84d),dirt=mat(0x9a7046),wood=mat(0x8b542d),leaf=mat(0x2d8d45),leaf2=mat(0x49a94c),rockMat=mat(0x858d91),sand=mat(0xd8c17b),white=mat(0xffffff);
+    const ground=new THREE.Mesh(new THREE.BoxGeometry(150,1,150),grass);ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);
+    // A blocky island edge and a sandy shoreline.
+    const shore=new THREE.Mesh(new THREE.BoxGeometry(150,.12,150),sand);shore.position.y=-.98;scene.add(shore);
+    for(let i=0;i<28;i++){const x=(Math.random()-.5)*125,z=(Math.random()-.5)*125;const patch=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*5,.04,2+Math.random()*5),dirt);patch.position.set(x,-.025,z);patch.rotation.y=Math.random()*Math.PI;scene.add(patch)}
+    const obstacles=[];
+    function block(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+    function tree(x,z){block(.65,3,.65,wood,x,1.5,z);const crown=block(2.8,2.5,2.8,Math.random()>.5?leaf:leaf2,x,3.8,z);crown.userData.resource='wood';obstacles.push({x,z,r:1.35,type:'wood',mesh:crown});}
+    function rock(x,z){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1.05,0),rockMat);m.position.set(x,.55,z);m.scale.set(1.25,.85,1);m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,r:1.1,type:'stone',mesh:m})}
+    for(let i=0;i<75;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*110;if(Math.hypot(x,z)<9)continue;tree(x,z)}
+    for(let i=0;i<28;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*100;if(Math.hypot(x,z)<10)continue;rock(x,z)}
+    // Small hills in the distance.
+    for(let i=0;i<18;i++){const h=3+Math.random()*8;const hill=new THREE.Mesh(new THREE.ConeGeometry(5+Math.random()*7,h,5),mat(0x658b55));hill.position.set((Math.random()-.5)*125,h/2-0.2,(Math.random()-.5)*125);hill.castShadow=true;scene.add(hill)}
+    // Block-built player character.
+    const player=new THREE.Group();scene.add(player);
+    const body=block(.85,1.05,.48,mat(0x287bd1),0,0,0);body.position.set(0,1.35,0);player.add(body);
+    const head=block(.72,.72,.72,mat(0xffcf91),0,2.25,0);player.add(head);
+    const hair=block(.76,.2,.76,mat(0x493222),0,2.72,0);player.add(hair);
+    const legMat=mat(0x35405b);const legL=block(.32,.85,.38,legMat,-.23,.43,0);const legR=block(.32,.85,.38,legMat,.23,.43,0);player.add(legL,legR);
+    const armMat=mat(0xffcf91);const armL=block(.25,.85,.28,armMat,-.58,1.35,0);const armR=block(.25,.85,.28,armMat,.58,1.35,0);player.add(armL,armR);
+    player.position.set(0,0,0);
+    const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyE')gather();if(e.code==='KeyB')toggleBuild()});addEventListener('keyup',e=>keys[e.code]=false);
+    let yaw=0,pitch=.22,locked=false,velocityY=0,onGround=true,woodCount=0,stoneCount=0,buildCount=0,buildMode=false,dayTime=0;
+    const start=document.getElementById('start');document.getElementById('play').onclick=()=>{start.style.display='none';renderer.domElement.requestPointerLock?.()};
+    document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+    document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0025;pitch=Math.max(-.15,Math.min(.75,pitch+e.movementY*.0018))});
+    function say(t){const el=document.getElementById('message');el.textContent=t;el.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>el.style.opacity=0,1600)}
+    function nearest(){let best=null,dist=3.3;for(const o of obstacles){const d=Math.hypot(player.position.x-o.x,player.position.z-o.z);if(d<dist){dist=d;best=o}}return best}
+    function gather(){const o=nearest();if(!o){say('Gå närmare ett träd eller en sten!');return}if(o.type==='wood'){woodCount+=3;say('+3 trä 🪵')}else{stoneCount+=2;say('+2 sten 🪨')}scene.remove(o.mesh);obstacles.splice(obstacles.indexOf(o),1);updateHud()}
+    function updateHud(){document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('builds').textContent=buildCount}
+    let preview=null;
+    function toggleBuild(){buildMode=!buildMode;if(buildMode){if(woodCount<4){buildMode=false;say('Du behöver 4 trä för att bygga!');return}preview=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.6,.35),new THREE.MeshBasicMaterial({color:0x9ee6ff,transparent:true,opacity:.45}));scene.add(preview);say('Byggläge: klicka för att placera en vägg')}else{if(preview)scene.remove(preview);preview=null;say('Byggläge avslutat')}}
+    addEventListener('mousedown',e=>{if(!buildMode||e.button!==0)return;const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const x=Math.round((player.position.x+dir.x*3)/2)*2,z=Math.round((player.position.z+dir.z*3)/2)*2;const wall=block(2.6,2.6,.35,wood,x,1.3,z);wall.rotation.y=yaw;woodCount-=4;buildCount++;updateHud();say('Vägg byggd! 🧱')});
+    function update(dt){dayTime+=dt;document.getElementById('day').textContent=1+Math.floor(dayTime/150);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,dt*7);player.rotation.y=Math.atan2(-move.x,-move.z);legL.rotation.x=Math.sin(dayTime*13)*.45;legR.rotation.x=-legL.rotation.x;armL.rotation.x=-legL.rotation.x*.6;armR.rotation.x=-legR.rotation.x*.6}else{legL.rotation.x=legR.rotation.x=armL.rotation.x=armR.rotation.x=0}
+      if(keys.Space&&onGround){velocityY=8;onGround=false}velocityY-=20*dt;player.position.y+=velocityY*dt;if(player.position.y<0){player.position.y=0;velocityY=0;onGround=true}
+      player.position.x=Math.max(-70,Math.min(70,player.position.x));player.position.z=Math.max(-70,Math.min(70,player.position.z));
+      if(preview){const d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));preview.position.set(Math.round((player.position.x+d.x*3)/2)*2,1.3,Math.round((player.position.z+d.z*3)/2)*2);preview.rotation.y=yaw}
+      const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(yaw)*9,3.8+pitch*5,Math.cos(yaw)*9);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+      const sunPhase=(Math.sin(dayTime*.08)+1)/2;sun.intensity=.55+sunPhase*1.7;scene.background.setHSL(.54,.55,.48+sunPhase*.12);
+    }
+    let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  </script>
+</body>
+</html>
