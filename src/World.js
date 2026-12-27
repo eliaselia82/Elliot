@@ -154,21 +154,6 @@ export class World {
     this.resources.push({x,z,type:'metal',amount:2,meshes:[group],collider});
   }
 
-  addOre(x,z){
-    const y=this.heightAt(x,z),group=new THREE.Group();
-    const rockMat=new THREE.MeshStandardMaterial({color:0x555d64,roughness:.72,metalness:.25});
-    const oreMat=new THREE.MeshStandardMaterial({color:0x9caab5,roughness:.28,metalness:.85});
-    for(let i=0;i<3;i++){
-      const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.62,1),i===1?oreMat:rockMat);
-      chunk.position.set((i-1)*.48,.35+(i%2)*.12,((i%2)-.5)*.4);
-      chunk.scale.set(.9,.75,1.05);chunk.rotation.set(.2*i,.7*i,.15*i);
-      chunk.castShadow=true;chunk.receiveShadow=true;group.add(chunk);
-    }
-    group.position.set(x,y,z);this.scene.add(group);
-    const collider=this.collision.addBox(x,z,.85,.7,{mesh:group});
-    this.resources.push({x,z,type:'metal_ore',amount:1,meshes:[group],collider});
-  }
-
   buildForest(){
     for(let i=0;i<118;i++){
       const x=(Math.random()-.5)*124,z=(Math.random()-.5)*124,r=Math.hypot(x,z);
@@ -184,10 +169,6 @@ export class World {
     for(let i=0;i<10;i++){
       const a=Math.random()*Math.PI*2,r=35+Math.random()*28;
       this.addMetal(Math.cos(a)*r,Math.sin(a)*r);
-    }
-    for(let i=0;i<14;i++){
-      const a=Math.random()*Math.PI*2,r=25+Math.random()*38;
-      this.addOre(Math.cos(a)*r,Math.sin(a)*r);
     }
     const berryMat=new THREE.MeshStandardMaterial({color:0xb84d55,roughness:.72});
     for(let i=0;i<30;i++){
