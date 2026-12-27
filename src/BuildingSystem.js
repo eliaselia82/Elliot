@@ -1,8 +1,8 @@
 /** Modular snap-grid toy-brick building system with preview, placement and demolition. */
 export class BuildingSystem {
-  constructor({THREE,scene,collision,player,inventory,say}){
+  constructor({THREE,scene,collision,player,inventory,say,groundHeight=()=>0}){
     this.THREE=THREE;this.scene=scene;this.collision=collision;this.player=player;
-    this.inventory=inventory;this.say=say;this.grid=2;this.rotation=0;this.active=false;
+    this.inventory=inventory;this.say=say;this.groundHeight=groundHeight;this.grid=2;this.rotation=0;this.active=false;
     this.selected='wall';this.preview=null;this.placed=[];
     this.catalog={
       wall:{label:'Tegelvägg',cost:5,w:2,h:2.6,d:.32,y:1.3,solid:true},
@@ -51,7 +51,7 @@ export class BuildingSystem {
   update(){
     if(!this.active||!this.preview)return;
     const p=this.catalog[this.selected],pos=this.getPlacement();
-    this.preview.position.set(pos.x,p.y,pos.z);this.preview.rotation.y=this.rotation;
+    this.preview.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);this.preview.rotation.y=this.rotation;
     this.preview.material=this.canPlace()?this.ghostValid:this.ghostInvalid;
   }
   addBox(group,w,h,d,material,x,y,z){
@@ -103,7 +103,7 @@ export class BuildingSystem {
     if(!this.canPlace()){this.say('Platsen är blockerad eller du saknar trä.');return;}
     const p=this.catalog[this.selected],pos=this.getPlacement(),size=this.dimensions();
     const mesh=this.createPiece(this.selected);
-    mesh.position.set(pos.x,p.y,pos.z);mesh.rotation.y=this.rotation;this.scene.add(mesh);
+    mesh.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);mesh.rotation.y=this.rotation;this.scene.add(mesh);
     const collider=p.solid?this.collision.addBox(pos.x,pos.z,size.w/2+.12,size.d/2+.12,{mesh,owner:mesh}):null;
     this.inventory.wood-=p.cost;this.placed.push({mesh,collider});
     this.inventory.onChange?.();this.inventory.onBuild?.();this.say(p.label+' placerad!');
