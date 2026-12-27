@@ -37,7 +37,7 @@ export class Player {
     this.attackCooldown=0;this.speed=6.6;this.velocity=new THREE.Vector3();
     this.position=this.group.position;this.position.y=this.groundHeight(0,0);
   }
-  update(dt,keys,dayTime){
+  update(dt,keys,dayTime,actors=[]){
     const forward=new this.THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
     const right=new this.THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));
     const input=new this.THREE.Vector3();
@@ -47,7 +47,7 @@ export class Player {
     const acceleration=input.lengthSq()?24:30;
     this.velocity.x+=(input.x*this.speed-this.velocity.x)*Math.min(1,acceleration*dt);
     this.velocity.z+=(input.z*this.speed-this.velocity.z)*Math.min(1,acceleration*dt);
-    const next=this.collision.moveCircle(this.position,this.radius,this.velocity.x*dt,this.velocity.z*dt);
+    const next=this.collision.moveCircle(this.position,this.radius,this.velocity.x*dt,this.velocity.z*dt,actors);
     this.position.x=next.x;this.position.z=next.z;
     if(input.lengthSq()>.01){
       this.group.rotation.y=Math.atan2(-input.x,-input.z);
