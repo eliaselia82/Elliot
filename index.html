@@ -102,7 +102,7 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
  </div>
  <div id="quest" class="glass">Uppdrag: samla 10 trä, 6 sten och bygg 3 delar.</div>
  <div id="inventory" class="glass"><div class="heading">🎒 RYGGSÄCK</div>🪵 Trä: <b id="wood">0</b><br>🪨 Sten: <b id="stone">0</b><br>⛓️ Metall: <b id="metal">0</b><br>🤖 Jaeger-delar: <b id="jaeger-parts">0/6</b><br>🧱 Byggdelar: <b id="builds">0</b><br>👾 Varelser: <b id="enemy-count">0</b></div>
- <div id="help" class="glass"><b>KONTROLLER</b><br>WASD – rörelse · Shift – spring · Mus – kamera<br>Space – hoppa · E – samla resurser · Ö – montera Jaeger resurser · Ö – montera Jaeger<br>I – inventarie · F – attack<br>B – byggläge · 1–9 – byggdel<br>R – rotera · Q – riv · Esc – paus</div>
+ <div id="help" class="glass"><b>KONTROLLER</b><br>WASD – rörelse · Shift – spring · Mus – kamera<br>Space – hoppa · E – samla resurser · Ö – montera Jaeger<br>I – inventarie · F – attack<br>B – byggläge · 1–9 – byggdel<br>R – rotera · Q – riv · Esc – paus</div>
  <div id="message"></div><div id="crosshair">✛</div>
  <div id="hotbar">
   <button class="slot selected" data-part="wall" title="Vägg"><small>1</small>🧱</button>
@@ -147,8 +147,8 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
   document.getElementById('play')?.addEventListener('click',()=>{
     document.getElementById('start')?.classList.add('hidden');
     window.setTimeout(()=>{
-      if(!window.__gameModuleReady)showError('Spelets kod blev inte färdigladdad. Kontrollera internetanslutningen och ladda om sidan. Om felet fortsätter kan en spelmodul ha ett fel.');
-    },2500);
+      if(!window.__gameModuleReady)showError(window.__gameModuleError||'Spelet laddar fortfarande inte. En modul eller nätverksanslutning kan ha fastnat. Kontrollera att Three.js kan laddas och försök igen.');
+    },12000);
   });
 })();
 </script>
