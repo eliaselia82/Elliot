@@ -58,6 +58,7 @@ function say(message){
 }
 const player=new Player({THREE,scene,collision,say,onHealth:value=>{health=value;updateHud();},groundHeight:(x,z)=>world.heightAt(x,z)});
 const inventory=new Inventory();
+player.tool=inventory.equipped||'hand';
 inventory.onChange=()=>{inventory.save();updateHud();renderInventory();};
 inventory.onBuild=()=>{buildCount++;updateHud();};
 inventory.onRemove=()=>{buildCount=Math.max(0,buildCount-1);updateHud();};
@@ -122,6 +123,7 @@ function placeWorkbench(){
  scene.add(g);
 }
 if(inventory.workbench)placeWorkbench();
+if(inventory.workbench)placeWorkbench();
 function craft(id){
  const r=recipes.find(x=>x.id===id);if(!r)return;
  if(r.bench&&!inventory.workbench){say('Du behöver en crafting-bänk först.');return;}
@@ -130,7 +132,7 @@ function craft(id){
  if(!inventory.has(r.cost)){say('Du saknar material till receptet.');return;}
  inventory.removeResources(r.cost);
  if(r.id==='workbench'){inventory.add('workbench',1);inventory.workbench=true;placeWorkbench();say('Crafting-bänken är byggd!');}
- else if(r.tool){inventory.add(id,1);player.tool=id;say(r.name+' tillverkad och utrustad!');}
+ else if(r.tool){inventory.add(id,1);player.tool=id;inventory.equipped=id;say(r.name+' tillverkad och utrustad!');}
  else if(r.unlock){inventory.unlock(id);say(r.name.replace('Lås upp ','')+' upplåst!');}
  inventory.save();updateHud();renderInventory();
 }
@@ -146,7 +148,7 @@ recipeList.addEventListener('click',event=>{const b=event.target.closest('[data-
 document.querySelectorAll('[data-tool]').forEach(button=>button.addEventListener('click',()=>{
  const tool=button.dataset.tool;
  if(tool!=='hand'&&inventory.count(tool)===0){say('Du måste tillverka verktyget först.');return;}
- player.tool=tool;renderInventory();say('Utrustat: '+button.textContent.trim());
+ player.tool=tool;inventory.equipped=tool;inventory.save();renderInventory();say('Utrustat: '+button.textContent.trim());
 }));
 
 const start=document.getElementById('start');
