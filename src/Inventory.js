@@ -8,6 +8,8 @@ export class Inventory {
   count(id){return this.slots.reduce((n,s)=>n+(s?.id===id?s.count:0),0);}
   has(cost){return Object.entries(cost||{}).every(([id,n])=>this.count(id)>=n);}
   add(id,count=1){
+    const capacity=this.slots.reduce((n,s)=>n+(!s?this.stackSize:s.id===id?this.stackSize-s.count:0),0);
+    if(capacity<count)return false;
     let left=count;
     for(const slot of this.slots)if(slot?.id===id&&slot.count<this.stackSize){
       const take=Math.min(left,this.stackSize-slot.count);slot.count+=take;left-=take;if(!left)break;
@@ -15,7 +17,7 @@ export class Inventory {
     for(let i=0;i<this.size&&left>0;i++)if(!this.slots[i]){
       const take=Math.min(left,this.stackSize);this.slots[i]={id,count:take};left-=take;
     }
-    this.save();return left===0;
+    this.save();return true;
   }
   remove(id,count=1){
     if(this.count(id)<count)return false;
