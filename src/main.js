@@ -184,7 +184,6 @@ function endGame(){
 }
 function gather(){
   if(jaegerResources.collectNearest(player,inventory)){updateHud();renderInventory();return;}
-  if(jaegerAssembly.interact()){updateHud();renderInventory();return;}
   let best=null,bestDistance=3.5;
   for(const item of world.resources){
     const d=Math.hypot(player.position.x-item.x,player.position.z-item.z);
@@ -215,6 +214,10 @@ document.addEventListener('keydown',event=>{
   if(['Space','ArrowUp','ArrowDown'].includes(event.code))event.preventDefault();
   if(event.repeat)return;
   if(event.code==='KeyE')gather();
+  // Swedish keyboard: Ö is reported as event.key "ö" (physical Semicolon key on US layouts).
+  if(event.key?.toLowerCase()==='ö'||event.code==='Semicolon'){
+    if(jaegerAssembly.interact()){updateHud();renderInventory();}
+  }
   if(event.code==='KeyI'||event.code==='KeyC')toggleInventory();
   if(event.code==='KeyF')player.attack(enemies);
   if(event.code==='KeyB')building.toggle();
