@@ -2,7 +2,7 @@
 export class Inventory {
   constructor(){
     this.size=20;this.stackSize=99;this.slots=Array(this.size).fill(null);
-    this.unlocked=new Set(['wall','floor']);this.workbench=false;
+    this.unlocked=new Set(['wall','floor']);this.workbench=false;this.equipped='hand';
     this.load();
   }
   count(id){return this.slots.reduce((n,s)=>n+(s?.id===id?s.count:0),0);}
@@ -37,7 +37,7 @@ export class Inventory {
   unlock(id){this.unlocked.add(id);this.save();}
   save(){
     try{localStorage.setItem('blockvarlden-save-v2',JSON.stringify({
-      slots:this.slots,unlocked:[...this.unlocked],workbench:this.workbench
+      slots:this.slots,unlocked:[...this.unlocked],workbench:this.workbench,equipped:this.equipped
     }));}catch(e){console.warn('Kunde inte spara inventariet',e);}
   }
   load(){
@@ -47,6 +47,7 @@ export class Inventory {
       if(Array.isArray(data.slots))this.slots=Array.from({length:this.size},(_,i)=>data.slots[i]||null);
       if(Array.isArray(data.unlocked))this.unlocked=new Set([...data.unlocked,'wall','floor']);
       this.workbench=!!data.workbench;
+      if(['hand','axe','pickaxe','sword'].includes(data.equipped))this.equipped=data.equipped;
     }catch(e){console.warn('Sparfilen kunde inte läsas',e);}
   }
 }
