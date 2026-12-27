@@ -209,6 +209,7 @@ function gather(){
   if(food){
     hunger=Math.min(100,hunger+30);scene.remove(food.mesh);
     world.food.splice(world.food.indexOf(food),1);say('Bär hittade! +mat');updateHud();
+window.__gameModuleReady=true;
   }else say('Kom närmare en resurs eller en bärbuske.');
 }
 const buildKeys={Digit1:'wall',Digit2:'floor',Digit3:'roof',Digit4:'stairs',Digit5:'barrier',Digit6:'door',Digit7:'window',Digit8:'pillar',Digit9:'tower'};
