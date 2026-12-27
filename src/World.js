@@ -104,14 +104,14 @@ export class World {
     const stone=new THREE.MeshStandardMaterial({color:0x75838b,roughness:.9});
     const baseY=this.heightAt(0,0);
     const floor=new THREE.Mesh(new THREE.BoxGeometry(8,.35,8),wood);
-    floor.position.set(0,baseY+.2,0);floor.receiveShadow=true;this.scene.add(floor);
+    floor.position.set(0,baseY-.15,0);floor.receiveShadow=true;this.scene.add(floor);
     for(const [x,z] of [[-3.8,-3.8],[3.8,-3.8],[-3.8,3.8],[3.8,3.8]]){
       const post=new THREE.Mesh(new THREE.BoxGeometry(.55,3,.55),wood);
-      post.position.set(x,baseY+1.85,z);post.castShadow=true;this.scene.add(post);
+      post.position.set(x,baseY+1.5,z);post.castShadow=true;this.scene.add(post);
       this.collision.addBox(x,z,.35,.35,{mesh:post});
     }
     const roof=new THREE.Mesh(new THREE.BoxGeometry(8.8,.5,8.8),stone);
-    roof.position.set(0,baseY+3.5,0);roof.castShadow=true;this.scene.add(roof);
+    roof.position.set(0,baseY+3.1,0);roof.castShadow=true;this.scene.add(roof);
     // Distinct distant peaks frame the horizon.
     for(let i=0;i<12;i++){
       const a=i/12*Math.PI*2,r=66,h=15+Math.random()*15;
