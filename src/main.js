@@ -86,7 +86,7 @@ document.getElementById('play').addEventListener('click',startGame);
 document.getElementById('resume').addEventListener('click',()=>renderer.domElement.requestPointerLock?.());
 document.addEventListener('pointerlockchange',()=>{
   locked=document.pointerLockElement===renderer.domElement;
-  if(!locked&&!start.classList.contains('hidden')===false&&!gameOver)menu.classList.remove('hidden');
+  if(!locked&&start.classList.contains('hidden')&&!gameOver)menu.classList.remove('hidden');
   if(locked)menu.classList.add('hidden');
 });
 document.addEventListener('mousemove',event=>{
