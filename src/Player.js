@@ -33,6 +33,26 @@ export class Player {
       add(new THREE.CylinderGeometry(.18,.18,.25,12),skin,arm,0,-.78,0);
       this.arms.push(arm);
     }
+    // Visible tools attach to the right hand and change with the equipped item.
+    this.toolModels={};
+    const handleMat=mat(0x80552f),metalMat=mat(0x9ca8ad),bladeMat=mat(0xd7e0e2,.32);
+    const makeTool=(name)=>{
+      const tool=new THREE.Group();this.arms[1].add(tool);tool.position.set(.08,-.78,-.18);tool.rotation.x=-.25;
+      const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.82,8),handleMat);handle.position.y=-.12;handle.castShadow=true;tool.add(handle);
+      if(name==='axe'){
+        const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.28,.13),metalMat);head.position.set(.18,.22,0);head.castShadow=true;tool.add(head);
+        const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.34,.15),bladeMat);edge.position.set(.38,.22,0);tool.add(edge);
+      }else if(name==='pickaxe'){
+        const head=new THREE.Mesh(new THREE.BoxGeometry(.72,.12,.13),metalMat);head.position.y=.24;head.castShadow=true;tool.add(head);
+        const tip=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,6),bladeMat);tip.position.set(.34,.24,0);tip.rotation.z=-Math.PI/2;tool.add(tip);
+      }else{
+        const guard=new THREE.Mesh(new THREE.BoxGeometry(.34,.08,.12),handleMat);guard.position.y=.28;tool.add(guard);
+        const blade=new THREE.Mesh(new THREE.BoxGeometry(.12,.78,.055),bladeMat);blade.position.y=.69;blade.castShadow=true;tool.add(blade);
+        const point=new THREE.Mesh(new THREE.ConeGeometry(.085,.2,4),bladeMat);point.position.y=1.18;tool.add(point);
+      }
+      tool.visible=false;return tool;
+    };
+    this.toolModels.axe=makeTool('axe');this.toolModels.pickaxe=makeTool('pickaxe');this.toolModels.sword=makeTool('sword');
     this.radius=.48;this.health=100;this.yaw=0;this.velocityY=0;this.onGround=true;
     this.attackCooldown=0;this.speed=6.6;this.velocity=new THREE.Vector3();this.tool='hand';
     this.position=this.group.position;this.position.y=this.groundHeight(0,0);
@@ -63,6 +83,10 @@ export class Player {
     this.velocityY-=22*dt;this.position.y+=this.velocityY*dt;
     if(this.position.y<floor){this.position.y=floor;this.velocityY=0;this.onGround=true;}
     this.attackCooldown=Math.max(0,this.attackCooldown-dt);
+  }
+  setTool(tool='hand'){
+    this.tool=tool;
+    for(const [id,mesh] of Object.entries(this.toolModels))mesh.visible=id===tool;
   }
   damage(amount){this.health=Math.max(0,this.health-amount);this.onHealth?.(this.health);}
   attack(enemies){
