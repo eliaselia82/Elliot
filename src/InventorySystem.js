@@ -22,7 +22,7 @@ export class InventorySystem {
   load(){
     try{
       const data=JSON.parse(localStorage.getItem(this.storageKey)||'null');
-      if(!data)return;
+      if(!data){this.slots[0]={id:'wood',qty:10};this.slots[1]={id:'stone',qty:8};return;}
       if(Array.isArray(data.slots)&&data.slots.length===20)this.slots=data.slots;
       if(Array.isArray(data.unlocked))this.unlocked=new Set(['wall','floor','barrier',...data.unlocked]);
       if(typeof data.equipped==='string')this.equipped=data.equipped;
