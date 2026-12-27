@@ -56,6 +56,29 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
 #game-over .card{width:min(440px,100%)}
 @media(max-width:850px){#help{display:none}#action-buttons{display:flex}#inventory{bottom:88px}#hotbar{bottom:15px;left:50%;transform:translateX(-50%)}.slot{width:45px;height:48px;font-size:18px}#quest{top:82px;max-width:260px;font-size:10px}}
 @media(max-width:560px){#brand{font-size:13px;top:9px;left:9px}#top-right{top:9px;right:9px;gap:4px}.stat{min-width:72px;padding:7px;font-size:11px}#quest{left:9px;top:68px;max-width:220px;padding:7px 9px}#inventory{left:9px;bottom:78px;padding:7px 10px;font-size:11px;min-width:120px}#hotbar{gap:3px}.slot{width:39px;height:43px;border-radius:9px}#action-buttons{right:9px;bottom:79px;flex-direction:column}#action-buttons button{width:45px;height:45px}}
+
+#inventory-toggle{position:absolute;right:18px;bottom:18px;pointer-events:auto;padding:12px 16px;border-radius:12px;background:#17352eeF;border:1px solid #ffffff66;color:white;font-weight:900}
+#inventory-panel{position:fixed;z-index:8;inset:0;display:grid;place-items:center;padding:16px;background:#071a19bb;pointer-events:auto;text-shadow:none}
+#inventory-panel.hidden{display:none!important}
+#inventory-panel .panel-card{width:min(920px,96vw);max-height:92vh;overflow:auto;padding:20px;border-radius:20px;background:linear-gradient(145deg,#244e3b,#142e2b);border:1px solid #ffffff66;box-shadow:0 25px 90px #0009}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel-head h2{margin:0;font-size:23px}
+.panel-actions{display:flex;gap:8px}
+.panel-actions button{padding:9px 13px;border-radius:9px;background:#e6c46b;color:#24352b;font-weight:900}
+#backpack-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 20px}
+.backpack-slot{min-height:75px;position:relative;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:10px;background:#102b28;font-size:26px}
+.backpack-slot small{position:absolute;top:4px;left:6px;font-size:10px;color:#ffe28a}
+.backpack-slot b{position:absolute;right:7px;bottom:5px;font-size:12px;color:#ffe28a}
+.backpack-slot em{position:absolute;left:7px;bottom:5px;font-size:9px;color:#d4eadb;font-style:normal}
+.panel-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
+.panel-tools button{padding:9px 12px;border-radius:9px;background:#355d4a;color:#fff;border:1px solid #ffffff44}
+.panel-tools button.equipped{outline:2px solid #ffd45a;background:#647a42}
+#recipe-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.recipe{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:11px 12px;border-radius:10px;background:#e4c978;color:#26372d;font-weight:900}
+.recipe small{font-size:10px;font-weight:700;opacity:.8;text-align:right}
+.recipe.disabled{background:#40584b;color:#c1d0c5;opacity:.75}
+@media(max-width:600px){#inventory-toggle{right:9px;bottom:136px;padding:9px;font-size:11px}#inventory-panel .panel-card{padding:13px}#recipe-list{grid-template-columns:1fr}.backpack-slot{min-height:58px}}
+
 </style>
 </head>
 <body>
@@ -79,7 +102,7 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
   <div class="stat glass"><small>☀️ <span id="clock">DAG</span></small>Dag <span id="day">1</span></div>
  </div>
  <div id="quest" class="glass">Uppdrag: samla 10 trä, 6 sten och bygg 3 delar.</div>
- <div id="inventory" class="glass"><div class="heading">🎒 RYGGSÄCK</div>🪵 Trä: <b id="wood">0</b><br>🪨 Sten: <b id="stone">0</b><br>🧱 Byggdelar: <b id="builds">0</b><br>👾 Varelser: <b id="enemy-count">0</b></div>
+ <div id="inventory" class="glass"><div class="heading">🎒 RYGGSÄCK</div>🪵 Trä: <b id="wood">0</b><br>🪨 Sten: <b id="stone">0</b><br>⛓️ Metall: <b id="metal">0</b><br>🧱 Byggdelar: <b id="builds">0</b><br>👾 Varelser: <b id="enemy-count">0</b></div>
  <div id="help" class="glass"><b>KONTROLLER</b><br>WASD – rörelse · Mus – kamera<br>Space – hoppa · E – samla / bänk<br>I – inventarie · F – attack<br>B – byggläge · 1–9 – byggdel<br>R – rotera · Q – riv · Esc – paus</div>
  <div id="message"></div><div id="crosshair">✛</div>
  <div id="hotbar">
@@ -93,7 +116,23 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
   <button class="slot" data-part="pillar" title="Pelare"><small>8</small>🪵</button>
   <button class="slot" data-part="tower" title="Vakttorn"><small>9</small>🏰</button>
  </div>
- <button id="bag-toggle">🎒 INVENTARIE (I)</button>\n <section id="inventory-panel" class="hidden"><div class="panel-head"><h2>🎒 Inventarie · 20 platser</h2><button class="panel-close" data-close="inventory-panel">STÄNG</button></div><div id="bag-slots"></div><div class="equipment"><button data-equip="hand">✋ Händer</button><button data-equip="axe">🪓 Yxa</button><button data-equip="pickaxe">⛏️ Hacka</button><button data-equip="sword">⚔️ Svärd</button></div><p style="font-size:11px;color:#d4eadb">Verktyg väljs här. Resurser och upplåsningar sparas automatiskt i webbläsaren.</p></section>\n <section id="crafting-panel" class="hidden"><div class="panel-head"><h2>🛠️ Crafting-bänk</h2><button class="panel-close" data-close="crafting-panel">STÄNG</button></div><div id="recipe-list"></div></section>\n <div id="action-buttons"><button id="gather-button">E<br>✋</button><button id="attack-button">F<br>✨</button><button id="build-toggle">B<br>🧱</button></div>
+ <button id="bag-toggle">🎒 INVENTARIE (I)</button>\n <section id="inventory-panel" class="hidden"><div class="panel-head"><h2>🎒 Inventarie · 20 platser</h2><button class="panel-close" data-close="inventory-panel">STÄNG</button></div><div id="bag-slots"></div><div class="equipment"><button data-equip="hand">✋ Händer</button><button data-equip="axe">🪓 Yxa</button><button data-equip="pickaxe">⛏️ Hacka</button><button data-equip="sword">⚔️ Svärd</button></div><p style="font-size:11px;color:#d4eadb">Verktyg väljs här. Resurser och upplåsningar sparas automatiskt i webbläsaren.</p></section>\n <section id="crafting-panel" class="hidden"><div class="panel-head"><h2>🛠️ Crafting-bänk</h2><button class="panel-close" data-close="crafting-panel">STÄNG</button></div><div id="recipe-list"></div></section>\n <button id="inventory-toggle">🎒 INVENTARIE (I)</button>
+ <div id="action-buttons"><button id="gather-button">E<br>✋</button><button id="attack-button">F<br>✨</button><button id="build-toggle">B<br>🧱</button></div>
 </div>
+
+<div id="inventory-panel" class="hidden">
+ <div class="panel-card">
+  <div class="panel-head"><h2>🎒 Inventarie · 20 platser</h2><div class="panel-actions"><button id="save-game">SPARA</button><button id="close-inventory">STÄNG ✕</button></div></div>
+  <div id="backpack-slots"></div>
+  <h3>Utrustning</h3>
+  <div class="panel-tools">
+   <button data-tool="hand">👊 Händer</button><button data-tool="axe">🪓 Yxa</button><button data-tool="pickaxe">⛏️ Hacka</button><button data-tool="sword">⚔️ Svärd</button>
+  </div>
+  <h3>Crafting & recept</h3>
+  <p>Samla material och tillverka en crafting-bänk. Därefter kan du skapa verktyg och låsa upp nya byggdelar.</p>
+  <div id="recipe-list"></div>
+ </div>
+</div>
+
 <script type="module" src="./src/main.js"></script>
 </body></html>
