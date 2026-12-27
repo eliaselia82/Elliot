@@ -46,7 +46,7 @@ function addBlock(w,h,d,material,x,y,z){
 function makeTree(x,z){
   const trunk=addBlock(.65,3,.65,wood,x,1.5,z);
   const crown=addBlock(2.8,2.5,2.8,Math.random()>.5?leaf:leaf2,x,3.8,z);
-  const collider=collision.addBox(x,z,.78,.78,{mesh:crown});
+  const collider=collision.addBox(x,z,1.15,1.15,{mesh:crown});
   resources.push({x,z,type:'wood',amount:3,meshes:[trunk,crown],collider});
 }
 function makeRock(x,z){
@@ -66,9 +66,9 @@ for(let i=0;i<28;i++){
 // Distant mountain ring; the playable forest remains inside it.
 for(let i=0;i<16;i++){
   const a=i/16*Math.PI*2,radius=53+Math.random()*10,h=13+Math.random()*17;
-  const mountain=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*6,h,6),mat(0x687b70));
+  const mountainRadius=8+Math.random()*6;\n  const mountain=new THREE.Mesh(new THREE.ConeGeometry(mountainRadius,h,6),mat(0x687b70));
   mountain.position.set(Math.cos(a)*radius,h/2-.2,Math.sin(a)*radius);
-  mountain.castShadow=true;scene.add(mountain);
+  mountain.castShadow=true;scene.add(mountain);\n  collision.addBox(mountain.position.x,mountain.position.z,mountainRadius*.82,mountainRadius*.82,{mesh:mountain});
   const cap=new THREE.Mesh(new THREE.ConeGeometry(3+Math.random()*2,h*.25,6),snow);
   cap.position.set(mountain.position.x,h*.88,mountain.position.z);scene.add(cap);
 }
