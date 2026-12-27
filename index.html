@@ -28,18 +28,18 @@ canvas{display:block;width:100%;height:100%}button{font:inherit;cursor:pointer;b
 #hotbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
 .slot{width:58px;height:58px;border-radius:12px;border:2px solid #ffffff66;background:#17352edb;color:#fff;display:grid;place-items:center;position:relative;font-size:23px;box-shadow:0 5px 12px #0003}
 .slot small{position:absolute;left:5px;top:2px;font-size:9px;color:#ffe28a}.slot.selected{border:3px solid var(--gold);background:#52613bdc;transform:translateY(-5px)}
-#bag-toggle{position:absolute;top:16px;left:205px;pointer-events:auto;padding:9px 13px;border-radius:12px;background:#17352edb;border:1px solid #ffffff66;color:white;font-weight:900}
-#inventory-panel,#crafting-panel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);max-height:86vh;overflow:auto;padding:20px;background:#142f2bea;border:1px solid #ffffff66;border-radius:20px;box-shadow:0 20px 70px #0009;pointer-events:auto}
+#inventory-toggle{position:absolute;top:16px;left:205px;pointer-events:auto;padding:9px 13px;border-radius:12px;background:#17352edb;border:1px solid #ffffff66;color:white;font-weight:900}
+#inventory-panel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);max-height:86vh;overflow:auto;padding:20px;background:#142f2bea;border:1px solid #ffffff66;border-radius:20px;box-shadow:0 20px 70px #0009;pointer-events:auto}
 .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.panel-head h2{margin:0;font-size:21px}
 .panel-close{background:#ffffff20;color:white;border:1px solid #ffffff44;border-radius:9px;padding:7px 12px}
-#bag-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.bag-slot{height:66px;background:#ffffff0d;border:1px solid #ffffff35;border-radius:10px;position:relative;display:grid;place-items:center;font-size:25px}
-.bag-slot.filled{background:#52734b66;border-color:#b4d7a4}.bag-slot small{position:absolute;left:6px;top:3px;font-size:9px;color:#ffe28a}.bag-slot b{position:absolute;right:6px;bottom:3px;font-size:11px}
+#backpack-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.backpack-slot{height:66px;background:#ffffff0d;border:1px solid #ffffff35;border-radius:10px;position:relative;display:grid;place-items:center;font-size:25px}
+.backpack-slot{background:#ffffff0d;border:1px solid #ffffff35;border-radius:10px;position:relative;display:grid;place-items:center;font-size:23px}.backpack-slot small{position:absolute;left:6px;top:3px;font-size:9px;color:#ffe28a}.backpack-slot b{position:absolute;right:6px;bottom:3px;font-size:11px}.backpack-slot em{font-size:8px;position:absolute;bottom:2px;left:5px;color:#d4eadb;font-style:normal}
 .equipment{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.equipment button{background:#ffffff16;color:white;border:1px solid #ffffff44;border-radius:9px;padding:8px 11px}.equipment button.equipped{border:2px solid #ffd45a;background:#65784b}
 #recipe-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.recipe{display:flex;align-items:center;gap:9px;padding:9px;background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;min-width:0}
-.recipe-icon{font-size:27px}.recipe-info{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.recipe-info b{font-size:12px}.recipe-info small{font-size:10px;color:#d4eadb}.recipe-info .cost{color:#ffe28a}
-.recipe button{padding:7px 8px;border-radius:8px;background:#ffcf61;color:#253527;font-size:9px;font-weight:1000}.recipe button:disabled{background:#ffffff20;color:#aabbb0}
+.recipe{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px;background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;min-width:0;color:white;text-align:left}.recipe small{font-size:10px;color:#ffe28a}.recipe.disabled{opacity:.55}
+
+
 #action-buttons{display:none;position:absolute;right:15px;bottom:18px;gap:8px;pointer-events:auto}
 #action-buttons button{width:54px;height:54px;border-radius:50%;background:#17352edb;border:1px solid #ffffff66;color:white;font-weight:900}
 #start,#pause,#game-over{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(130deg,#102d38d9,#12251edb);padding:20px}
@@ -116,7 +116,16 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
   <button class="slot" data-part="pillar" title="Pelare"><small>8</small>🪵</button>
   <button class="slot" data-part="tower" title="Vakttorn"><small>9</small>🏰</button>
  </div>
- <button id="bag-toggle">🎒 INVENTARIE (I)</button>\n <section id="inventory-panel" class="hidden"><div class="panel-head"><h2>🎒 Inventarie · 20 platser</h2><button class="panel-close" data-close="inventory-panel">STÄNG</button></div><div id="bag-slots"></div><div class="equipment"><button data-equip="hand">✋ Händer</button><button data-equip="axe">🪓 Yxa</button><button data-equip="pickaxe">⛏️ Hacka</button><button data-equip="sword">⚔️ Svärd</button></div><p style="font-size:11px;color:#d4eadb">Verktyg väljs här. Resurser och upplåsningar sparas automatiskt i webbläsaren.</p></section>\n <section id="crafting-panel" class="hidden"><div class="panel-head"><h2>🛠️ Crafting-bänk</h2><button class="panel-close" data-close="crafting-panel">STÄNG</button></div><div id="recipe-list"></div></section>\n <button id="inventory-toggle">🎒 INVENTARIE (I)</button>
+ <button id="inventory-toggle">🎒 INVENTARIE (I)</button>
+ <section id="inventory-panel" class="hidden">
+  <div class="panel-head"><h2>🎒 Ryggsäck · 20 platser</h2><div><button id="save-game" class="panel-close">SPARA</button> <button id="close-inventory" class="panel-close">STÄNG</button></div></div>
+  <div id="backpack-slots"></div>
+  <div class="equipment">
+   <button data-tool="hand">✋ Händer</button><button data-tool="axe">🪓 Yxa</button><button data-tool="pickaxe">⛏️ Hacka</button><button data-tool="sword">⚔️ Svärd</button>
+  </div>
+  <h3>🛠️ Crafting-bänk och recept</h3><p style="font-size:11px;color:#d4eadb">Samla material, bygg en crafting-bänk och tillverka verktyg eller lås upp nya byggdelar.</p>
+  <div id="recipe-list"></div>
+ </section>
  <div id="action-buttons"><button id="gather-button">E<br>✋</button><button id="attack-button">F<br>✨</button><button id="build-toggle">B<br>🧱</button></div>
 </div>
 
