@@ -22,6 +22,8 @@ export class BuildingSystem {
     this.woodMat=new THREE.MeshStandardMaterial({color:0xb9783e,roughness:.8});
     this.lightMat=new THREE.MeshStandardMaterial({color:0xe6b66e,roughness:.8});
     this.darkMat=new THREE.MeshStandardMaterial({color:0x68452f,roughness:.9});
+    this.stoneMat=new THREE.MeshStandardMaterial({color:0x858b8c,roughness:.96});
+    this.metalMat=new THREE.MeshStandardMaterial({color:0x687b82,metalness:.72,roughness:.32});
     this.glassMat=new THREE.MeshStandardMaterial({color:0x77d8ee,metalness:.15,roughness:.2});
     this.ghostValid=new THREE.MeshBasicMaterial({color:0x5dffc0,transparent:true,opacity:.32,depthWrite:false});
     this.ghostInvalid=new THREE.MeshBasicMaterial({color:0xff5d5d,transparent:true,opacity:.34,depthWrite:false});
@@ -119,21 +121,21 @@ export class BuildingSystem {
       this.addBox(g,1.25,.12,.12,this.lightMat,0,.12,-.25);
       this.addBox(g,.12,1.2,.12,this.lightMat,0,.12,-.25);
     } else if(type==='pillar'){
-      this.addBox(g,.48,p.h-.2,.48,this.woodMat,0,0,0);
+      this.addBox(g,.48,p.h-.2,.48,this.stoneMat,0,0,0);
       this.addBox(g,.7,.18,.7,this.lightMat,0,-p.h/2+.12,0);
       this.addBox(g,.7,.18,.7,this.lightMat,0,p.h/2-.12,0);
       this.addStuds(g,.7,.7,p.h/2-.2,this.lightMat);
     } else if(type==='tower'){
       // Four sturdy brick-built legs, cross braces and a raised lookout deck.
       for(const x of [-1.65,1.65])for(const z of [-1.65,1.65]){
-        this.addBox(g,.42,p.h,.42,this.woodMat,x,0,z);
-        this.addBox(g,.58,.16,.58,this.lightMat,x,-p.h/2+.15,z);
+        this.addBox(g,.42,p.h,.42,this.stoneMat,x,0,z);
+        this.addBox(g,.58,.16,.58,this.metalMat,x,-p.h/2+.15,z);
       }
       for(const y of [-.6,.9]){
-        this.addBox(g,3.55,.18,.2,this.lightMat,0,y,-1.65);
-        this.addBox(g,3.55,.18,.2,this.lightMat,0,y,1.65);
-        this.addBox(g,.2,.18,3.55,this.lightMat,-1.65,y,0);
-        this.addBox(g,.2,.18,3.55,this.lightMat,1.65,y,0);
+        this.addBox(g,3.55,.18,.2,this.metalMat,0,y,-1.65);
+        this.addBox(g,3.55,.18,.2,this.metalMat,0,y,1.65);
+        this.addBox(g,.2,.18,3.55,this.metalMat,-1.65,y,0);
+        this.addBox(g,.2,.18,3.55,this.metalMat,1.65,y,0);
       }
       this.addBox(g,4,.22,4,this.woodMat,0,.7,0);
       this.addStuds(g,4,4,.82,this.lightMat);
