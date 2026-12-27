@@ -1,72 +1,79 @@
-/** Player movement and simple close-range combat input. */
+/** Toy-brick minifigure player with responsive movement and melee interaction. */
 export class Player {
-  constructor({ THREE, scene, collision, say, onHealth }) {
-    this.THREE = THREE;
-    this.collision = collision;
-    this.say = say;
-    this.onHealth = onHealth;
-    this.group = new THREE.Group();
-    scene.add(this.group);
-    const block = (w,h,d,material,x,y,z) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
-      mesh.position.set(x,y,z); mesh.castShadow = true; this.group.add(mesh); return mesh;
+  constructor({THREE,scene,collision,say,onHealth,groundHeight=()=>0}) {
+    this.THREE=THREE;this.collision=collision;this.say=say;this.onHealth=onHealth;
+    this.groundHeight=groundHeight;this.group=new THREE.Group();scene.add(this.group);
+    const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
+    const skin=mat(0xffc928),blue=mat(0x1675c8),darkBlue=mat(0x16416c),black=mat(0x20232b),white=mat(0xffffff);
+    const add=(geometry,material,parent=this.group,x=0,y=0,z=0)=>{
+      const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);
+      mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
     };
-    const material = color => new THREE.MeshStandardMaterial({ color, roughness: .8 });
-    block(.85,1.05,.48,material(0x287bd1),0,1.35,0);
-    block(.72,.72,.72,material(0xffcf91),0,2.25,0);
-    block(.76,.2,.76,material(0x493222),0,2.72,0);
-    this.legs = [block(.32,.85,.38,material(0x35405b),-.23,.43,0), block(.32,.85,.38,material(0x35405b),.23,.43,0)];
-    this.arms = [block(.25,.85,.28,material(0xffcf91),-.58,1.35,0), block(.25,.85,.28,material(0xffcf91),.58,1.35,0)];
-    this.radius = .48;
-    this.health = 100;
-    this.yaw = 0;
-    this.velocityY = 0;
-    this.onGround = true;
-    this.attackCooldown = 0;
-    this.position = this.group.position;
-  }
-  update(dt, keys, dayTime) {
-    const forward = new this.THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
-    const right = new this.THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));
-    const move = new this.THREE.Vector3();
-    if (keys.KeyW) move.add(forward);
-    if (keys.KeyS) move.sub(forward);
-    if (keys.KeyD) move.add(right);
-    if (keys.KeyA) move.sub(right);
-    if (move.lengthSq()) {
-      move.normalize();
-      const next = this.collision.moveCircle(this.position, this.radius, move.x * 7 * dt, move.z * 7 * dt);
-      this.position.x = next.x; this.position.z = next.z;
-      this.group.rotation.y = Math.atan2(-move.x,-move.z);
-      this.legs[0].rotation.x = Math.sin(dayTime * 13) * .45;
-      this.legs[1].rotation.x = -this.legs[0].rotation.x;
-      this.arms[0].rotation.x = -this.legs[0].rotation.x * .6;
-      this.arms[1].rotation.x = -this.legs[1].rotation.x * .6;
-    } else {
-      [...this.legs,...this.arms].forEach(part => part.rotation.x = 0);
+    // Classic toy minifigure silhouette: block torso, cylindrical head and hands.
+    add(new THREE.BoxGeometry(1.05,1.05,.58),blue,this.group,0,1.48,0);
+    add(new THREE.BoxGeometry(.8,.16,.62),darkBlue,this.group,0,1.0,0);
+    this.head=new THREE.Group();this.group.add(this.head);
+    add(new THREE.CylinderGeometry(.43,.43,.72,20),skin,this.head,0,2.38,0);
+    add(new THREE.CylinderGeometry(.16,.16,.1,16),skin,this.head,0,2.79,0); // top stud
+    // Simple friendly face on the forward (-Z) side.
+    for(const x of [-.15,.15])add(new THREE.SphereGeometry(.045,8,8),black,this.head,x,2.43,-.405);
+    const smile=new THREE.Mesh(new THREE.TorusGeometry(.13,.018,6,16,Math.PI),black);
+    smile.position.set(0,2.27,-.408);smile.rotation.z=Math.PI;this.head.add(smile);
+    this.legs=[];
+    for(const x of [-.27,.27]){
+      const leg=new THREE.Group();leg.position.set(x,.96,0);this.group.add(leg);
+      add(new THREE.BoxGeometry(.43,.88,.48),darkBlue,leg,0,-.44,0);
+      add(new THREE.BoxGeometry(.45,.2,.58),black,leg,0,-.83,-.04);
+      this.legs.push(leg);
     }
-    if (keys.Space && this.onGround) { this.velocityY = 8; this.onGround = false; }
-    this.velocityY -= 20 * dt;
-    this.position.y += this.velocityY * dt;
-    if (this.position.y < 0) { this.position.y = 0; this.velocityY = 0; this.onGround = true; }
-    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
-  }
-  damage(amount) {
-    this.health = Math.max(0, this.health - amount);
-    this.onHealth?.(this.health);
-  }
-  attack(enemies) {
-    if (this.attackCooldown > 0) return;
-    this.attackCooldown = .48;
-    const facing = new this.THREE.Vector3(-Math.sin(this.group.rotation.y),0,-Math.cos(this.group.rotation.y));
-    let hit = false;
-    for (const enemy of enemies) {
-      const offset = enemy.position.clone().sub(this.position); offset.y = 0;
-      const distance = offset.length();
-      if (distance < 2.45 && distance > .001 && facing.dot(offset.normalize()) > .25) {
-        enemy.takeDamage(35); hit = true;
-      }
+    this.arms=[];
+    for(const side of [-1,1]){
+      const arm=new THREE.Group();arm.position.set(side*.66,1.82,0);this.group.add(arm);
+      add(new THREE.BoxGeometry(.32,.78,.38),blue,arm,0,-.35,0);
+      add(new THREE.CylinderGeometry(.18,.18,.25,12),skin,arm,0,-.78,0);
+      this.arms.push(arm);
     }
-    this.say(hit ? 'Träff! 👊' : 'Sving! Ingen fiende framför dig.');
+    this.radius=.48;this.health=100;this.yaw=0;this.velocityY=0;this.onGround=true;
+    this.attackCooldown=0;this.speed=6.6;this.velocity=new THREE.Vector3();
+    this.position=this.group.position;this.position.y=this.groundHeight(0,0);
+  }
+  update(dt,keys,dayTime){
+    const forward=new this.THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
+    const right=new this.THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));
+    const input=new this.THREE.Vector3();
+    if(keys.KeyW)input.add(forward);if(keys.KeyS)input.sub(forward);
+    if(keys.KeyD)input.add(right);if(keys.KeyA)input.sub(right);
+    if(input.lengthSq())input.normalize();
+    const acceleration=input.lengthSq()?24:30;
+    this.velocity.x+=(input.x*this.speed-this.velocity.x)*Math.min(1,acceleration*dt);
+    this.velocity.z+=(input.z*this.speed-this.velocity.z)*Math.min(1,acceleration*dt);
+    const next=this.collision.moveCircle(this.position,this.radius,this.velocity.x*dt,this.velocity.z*dt);
+    this.position.x=next.x;this.position.z=next.z;
+    if(input.lengthSq()>.01){
+      this.group.rotation.y=Math.atan2(-input.x,-input.z);
+      const swing=Math.sin(dayTime*11)*.52;
+      this.legs[0].rotation.x=swing;this.legs[1].rotation.x=-swing;
+      this.arms[0].rotation.x=-swing*.65;this.arms[1].rotation.x=swing*.65;
+    }else{
+      this.legs.forEach(part=>part.rotation.x=0);
+      this.arms.forEach(part=>part.rotation.x=0);
+    }
+    const floor=this.groundHeight(this.position.x,this.position.z);
+    if(keys.Space&&this.onGround){this.velocityY=8.5;this.onGround=false;}
+    this.velocityY-=22*dt;this.position.y+=this.velocityY*dt;
+    if(this.position.y<floor){this.position.y=floor;this.velocityY=0;this.onGround=true;}
+    this.attackCooldown=Math.max(0,this.attackCooldown-dt);
+  }
+  damage(amount){this.health=Math.max(0,this.health-amount);this.onHealth?.(this.health);}
+  attack(enemies){
+    if(this.attackCooldown>0)return;this.attackCooldown=.55;
+    const facing=new this.THREE.Vector3(-Math.sin(this.group.rotation.y),0,-Math.cos(this.group.rotation.y));
+    let hit=false;
+    for(const enemy of enemies){
+      const offset=enemy.position.clone().sub(this.position);offset.y=0;
+      const distance=offset.length();
+      if(distance<2.6&&distance>.001&&facing.dot(offset.normalize())>.15){enemy.takeDamage(40);hit=true;}
+    }
+    this.say(hit?'Träff! ✨':'Ingen varelse framför dig.');
   }
 }
