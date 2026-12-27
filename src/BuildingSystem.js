@@ -9,15 +9,15 @@ export class BuildingSystem {
     this.grid=2;this.rotation=0;this.active=false;this.selected='wall';
     this.preview=null;this.placed=[];
     this.catalog={
-      wall:{label:'Tegelvägg',cost:5,w:2,h:2.6,d:.32,y:1.3,solid:true,hp:180},
-      floor:{label:'Golvplatta',cost:4,w:2,h:.22,d:2,y:.02,solid:false,hp:140},
-      roof:{label:'Takplatta',cost:5,w:2.2,h:.22,d:2.2,y:2.8,solid:false,hp:140},
-      stairs:{label:'Trappa',cost:6,w:2,h:1.3,d:2,y:.05,solid:false,hp:160},
-      barrier:{label:'Barriär',cost:3,w:2,h:1,d:.32,y:.5,solid:true,hp:110},
-      door:{label:'Dörr',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true,hp:150},
-      window:{label:'Fönstervägg',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true,hp:150},
-      pillar:{label:'Pelare',cost:4,w:.55,h:2.8,d:.55,y:1.4,solid:true,hp:200},
-      tower:{label:'Vakttorn',cost:14,w:4,h:5.2,d:4,y:2.6,solid:true,hp:420}
+      wall:{label:'Tegelvägg',cost:{wood:5},w:2,h:2.6,d:.32,y:1.3,solid:true,hp:180,unlock:'wall'},
+      floor:{label:'Golvplatta',cost:{wood:4},w:2,h:.22,d:2,y:.02,solid:false,hp:140,unlock:'floor'},
+      roof:{label:'Takplatta',cost:{wood:8,stone:2},w:2.2,h:.22,d:2.2,y:2.8,solid:false,hp:140,unlock:'roof'},
+      stairs:{label:'Trappa',cost:{wood:8,stone:3},w:2,h:1.3,d:2,y:.05,solid:false,hp:160,unlock:'stairs'},
+      barrier:{label:'Barriär',cost:{wood:5},w:2,h:1,d:.32,y:.5,solid:true,hp:110,unlock:'barrier'},
+      door:{label:'Dörr',cost:{wood:7,stone:2},w:2,h:2.6,d:.32,y:1.3,solid:true,hp:150,unlock:'door'},
+      window:{label:'Fönstervägg',cost:{wood:6,stone:4},w:2,h:2.6,d:.32,y:1.3,solid:true,hp:150,unlock:'window'},
+      pillar:{label:'Pelare',cost:{wood:6,stone:5},w:.55,h:2.8,d:.55,y:1.4,solid:true,hp:200,unlock:'pillar'},
+      tower:{label:'Vakttorn',cost:{wood:15,stone:12,metal:3},w:4,h:5.2,d:4,y:2.6,solid:true,hp:420,unlock:'tower'}
     };
     this.woodMat=new THREE.MeshStandardMaterial({color:0xb9783e,roughness:.8});
     this.lightMat=new THREE.MeshStandardMaterial({color:0xe6b66e,roughness:.8});
@@ -71,7 +71,7 @@ export class BuildingSystem {
 
   canPlace() {
     const p=this.catalog[this.selected],pos=this.getPlacement(),size=this.dimensions();
-    if(this.inventory.wood<p.cost)return false;
+    if(!this.inventory.unlocked.has(p.unlock)||!this.inventory.has(p.cost))return false;
     if(Math.hypot(pos.x-this.player.position.x,pos.z-this.player.position.z)<1.65)return false;
     const baseY=this.groundHeight(pos.x,pos.z);
     const minY=baseY+p.y-p.h/2,maxY=baseY+p.y+p.h/2;
@@ -179,7 +179,7 @@ export class BuildingSystem {
 
   place() {
     if(!this.active)return;
-    if(!this.canPlace()){this.say('Platsen är blockerad eller du saknar trä.');return;}
+    if(!this.canPlace()){this.say('Byggdelen är låst, platsen blockerad eller du saknar material.');return;}
     const type=this.selected,p=this.catalog[type],pos=this.getPlacement(),size=this.dimensions();
     const mesh=this.createPiece(type);
     mesh.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);
@@ -187,7 +187,7 @@ export class BuildingSystem {
     const colliders=this.registerColliders(type,mesh,pos,size);
     const item={type,mesh,colliders,health:p.hp,maxHealth:p.hp,cost:p.cost};
     this.placed.push(item);
-    this.inventory.wood-=p.cost;
+    this.inventory.removeResources(p.cost);
     this.inventory.onChange?.();this.inventory.onBuild?.();
     this.say(p.label+' placerad!');
   }
@@ -199,7 +199,7 @@ export class BuildingSystem {
     item.mesh.traverse(node=>{if(node.geometry)node.geometry.dispose();});
     const index=this.placed.indexOf(item);
     if(index!==-1)this.placed.splice(index,1);
-    if(refund)this.inventory.wood+=refund;
+    if(refund)this.inventory.add('wood',refund);
     this.inventory.onChange?.();this.inventory.onRemove?.();
   }
 
@@ -207,7 +207,7 @@ export class BuildingSystem {
     if(!item||!this.placed.includes(item))return false;
     item.health=Math.max(0,item.health-amount);
     if(item.health===0){
-      this.removePiece(item,Math.floor(item.cost*.25));
+      this.removePiece(item,Math.floor((item.cost.wood||0)*.25));
       this.say('En byggdel har förstörts!');
       return true;
     }
@@ -223,7 +223,7 @@ export class BuildingSystem {
       if(distance<bestDistance&&distance>.1&&facing.dot(offset.normalize())>.05){best=item;bestDistance=distance;}
     }
     if(!best){this.say('Ingen egen byggdel framför dig.');return;}
-    this.removePiece(best,Math.max(1,Math.floor(best.cost*.5)));
+    this.removePiece(best,Math.max(1,Math.floor((best.cost.wood||0)*.5)));
     this.say('Byggdelen revs. Resurser återvunna.');
   }
 
