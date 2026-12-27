@@ -28,7 +28,7 @@ export class BuildingSystem {
   }
 
   select(type) {
-    if(!this.catalog[type])return;
+    if(!this.catalog[type])return;\n    if(!this.inventory.isUnlocked?.(type)){this.say('Den byggdelen är låst. Lås upp den vid crafting-bänken.');return;}
     this.selected=type;this.refreshPreview();
   }
 
