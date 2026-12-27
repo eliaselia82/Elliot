@@ -53,8 +53,8 @@ export class CollisionWorld {
     const corners = (cx, cz, hx, hz, angle) => {
       const c = Math.cos(angle), s = Math.sin(angle);
       return [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]].map(([x0,z0]) => ({
-        x: cx + x0*c - z0*s,
-        z: cz + x0*s + z0*c
+        x: cx + x0*c + z0*s,
+        z: cz - x0*s + z0*c
       }));
     };
     const candidate = corners(x,z,halfX,halfZ,rotation);
@@ -75,7 +75,7 @@ export class CollisionWorld {
     });
   }
 
-  moveCircle(position, radius, dx, dz, actors = []) {
+  moveCircle(position, radius, dx, dz, actors = [], actorY = 0, actorHeight = 2.4) {
     const result = position.clone();
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / Math.max(.12, radius * .4)));
     const sx = dx / steps, sz = dz / steps;
@@ -87,20 +87,20 @@ export class CollisionWorld {
     });
     for (let i=0;i<steps;i++) {
       const nextX=result.x+sx;
-      if (!this.overlaps(nextX,result.z,radius) && !actorBlocked(nextX,result.z)) result.x=nextX;
+      if (!this.overlaps(nextX,result.z,radius,null,actorY,actorHeight) && !actorBlocked(nextX,result.z)) result.x=nextX;
       const nextZ=result.z+sz;
-      if (!this.overlaps(result.x,nextZ,radius) && !actorBlocked(result.x,nextZ)) result.z=nextZ;
+      if (!this.overlaps(result.x,nextZ,radius,null,actorY,actorHeight) && !actorBlocked(result.x,nextZ)) result.z=nextZ;
     }
     return result;
   }
 
-  clipSegment(origin, destination, radius = .22) {
+  clipSegment(origin, destination, radius = .22, actorY = origin.y, actorHeight = .5) {
     const delta=destination.clone().sub(origin);
     const distance=delta.length();
     const steps=Math.max(1,Math.ceil(distance/.12));
     for(let i=1;i<=steps;i++){
       const point=origin.clone().addScaledVector(delta,i/steps);
-      if(this.overlaps(point.x,point.z,radius)){
+      if(this.overlaps(point.x,point.z,radius,null,actorY,actorHeight)){
         return origin.clone().addScaledVector(delta,Math.max(0,(i-1)/steps));
       }
     }
