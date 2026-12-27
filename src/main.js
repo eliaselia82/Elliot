@@ -148,7 +148,8 @@ function craft(id){
 function toggleInventory(force){
  const open=force===undefined?inventoryPanel.classList.contains('hidden'):force;
  inventoryPanel.classList.toggle('hidden',!open);
- if(open)renderInventory();
+ if(open){document.exitPointerLock?.();menu.classList.add('hidden');renderInventory();}
+ else if(start.classList.contains('hidden'))renderer.domElement.requestPointerLock?.();
 }
 document.getElementById('inventory-toggle').addEventListener('click',()=>toggleInventory());
 document.getElementById('close-inventory').addEventListener('click',()=>toggleInventory(false));
@@ -230,7 +231,8 @@ renderer.domElement.addEventListener('mousedown',event=>{
 });
 renderer.domElement.addEventListener('contextmenu',event=>event.preventDefault());
 document.querySelectorAll('.slot').forEach(slot=>slot.addEventListener('click',()=>{
-  const part=slot.dataset.part;building.select(part);if(!building.active)building.toggle();
+  const part=slot.dataset.part;if(!inventory.unlocked.has(part)){say('Den byggdelen är låst. Lås upp den vid crafting-bänken.');return;}
+  building.select(part);if(!building.active)building.toggle();
   document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('selected',el===slot));
 }));
 document.getElementById('build-toggle').addEventListener('click',()=>building.toggle());
