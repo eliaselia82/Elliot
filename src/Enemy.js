@@ -44,7 +44,7 @@ export class Enemy {
     this.body.material.emissive?.setHex(0x553322);
     if(this.health<=0){this.dead=true;this.group.parent.remove(this.group);}
   }
-  update(dt,player,dayTime){
+  update(dt,player,dayTime,actors=[]){
     if(this.dead)return;
     const dx=player.position.x-this.position.x,dz=player.position.z-this.position.z;
     const distance=Math.hypot(dx,dz),night=Math.sin(dayTime*.08)<-.15;
@@ -57,7 +57,7 @@ export class Enemy {
       if(len>.2){vx=px/len;vz=pz/len;}
     }
     if(this.state!=='attack'&&(vx||vz)){
-      const next=this.collision.moveCircle(this.position,this.radius,vx*this.stats.speed*dt,vz*this.stats.speed*dt);
+      const next=this.collision.moveCircle(this.position,this.radius,vx*this.stats.speed*dt,vz*this.stats.speed*dt,[player,...actors.filter(actor=>actor!==this)]);
       const separation=Math.hypot(next.x-player.position.x,next.z-player.position.z);
       if(separation>this.radius+.48){this.position.x=next.x;this.position.z=next.z;}
       this.group.rotation.y=Math.atan2(-vx,-vz);
