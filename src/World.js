@@ -199,7 +199,6 @@ export class World {
       }
       tuft.position.set(x,this.heightAt(x,z),z);this.scene.add(tuft);
     }
-  }
 
     // Small colourful flowers add scale and visual detail to clearings.
     const flowerMats=[0xf2d36b,0xe9a4a8,0xe7e6d4].map(color=>new THREE.MeshStandardMaterial({color,roughness:.8}));
@@ -211,6 +210,8 @@ export class World {
       const bloom=new THREE.Mesh(new THREE.SphereGeometry(.11,7,6),flowerMats[i%flowerMats.length]);bloom.position.y=.31;flower.add(bloom);
       flower.position.set(x,this.heightAt(x,z),z);this.scene.add(flower);
     }
+  }
+
   buildLandmarks(){
     const wood=new THREE.MeshStandardMaterial({color:0x8b603e,roughness:.9});
     const stone=new THREE.MeshStandardMaterial({color:0x747c7d,roughness:.96});
