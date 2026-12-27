@@ -75,7 +75,7 @@ for(let i=0;i<11;i++){
   const a=Math.random()*Math.PI*2,r=20+Math.random()*38;
   spawnEnemy(Math.cos(a)*r,Math.sin(a)*r,enemyTypes[i%enemyTypes.length]);
 }
-const building=new BuildingSystem({THREE,scene,collision,player,inventory,say});
+const building=new BuildingSystem({THREE,scene,collision,player,inventory,say,groundHeight:(x,z)=>world.heightAt(x,z)});
 const start=document.getElementById('start');
 const menu=document.getElementById('pause');
 function startGame(){
