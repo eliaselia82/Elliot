@@ -6,6 +6,7 @@ import {Enemy} from './Enemy.js';
 import {BuildingSystem} from './BuildingSystem.js';
 import {CameraController} from './CameraController.js';
 import {Inventory} from './Inventory.js';
+import {ExpansionWorld} from './Expansion.js';
 
 // ------------------------------------------------------------
 // Renderer, lighting and world
@@ -32,6 +33,7 @@ sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;
 scene.add(sun);
 const collision=new CollisionWorld();
 const world=new World({scene,collision});
+const expansion=new ExpansionWorld({THREE,scene,groundHeight:(x,z)=>world.heightAt(x,z)});
 const keys={};
 const ui={
   wood:document.getElementById('wood'),stone:document.getElementById('stone'),metal:document.getElementById('metal'),
@@ -240,7 +242,7 @@ document.getElementById('gather-button').addEventListener('click',gather);
 document.getElementById('attack-button').addEventListener('click',()=>player.attack(enemies));
 function update(dt){
   if(gameOver)return;
-  dayTime+=dt;world.update(dt);
+  dayTime+=dt;world.update(dt);expansion.update(dt);
   const day=Math.floor(dayTime/180)+1,phase=(dayTime%180)/180;
   const daylight=(Math.sin(phase*Math.PI*2-Math.PI/2)+1)/2;
   ui.day.textContent=day;ui.clock.textContent=daylight>.25?'DAG':'NATT';
