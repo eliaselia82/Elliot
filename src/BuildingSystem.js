@@ -193,14 +193,16 @@ export class BuildingSystem {
     this.say(p.label+' placerad!');
   }
 
-  removePiece(item,refund=0) {
+  removePiece(item,refundFraction=0) {
     if(!item)return;
     this.scene.remove(item.mesh);
     item.colliders.forEach(box=>this.collision.remove(box));
     item.mesh.traverse(node=>{if(node.geometry)node.geometry.dispose();});
     const index=this.placed.indexOf(item);
     if(index!==-1)this.placed.splice(index,1);
-    if(refund)this.inventory.add('wood',refund);
+    if(refundFraction){for(const [id,qty] of Object.entries(item.cost)){
+      const amount=Math.floor(qty*refundFraction);if(amount>0)this.inventory.add(id,amount);
+    }}
     this.inventory.onChange?.();this.inventory.onRemove?.();
   }
 
@@ -208,7 +210,7 @@ export class BuildingSystem {
     if(!item||!this.placed.includes(item))return false;
     item.health=Math.max(0,item.health-amount);
     if(item.health===0){
-      this.removePiece(item,Math.floor((item.cost.wood||0)*.25));
+      this.removePiece(item,.25);
       this.say('En byggdel har förstörts!');
       return true;
     }
@@ -224,7 +226,7 @@ export class BuildingSystem {
       if(distance<bestDistance&&distance>.1&&facing.dot(offset.normalize())>.05){best=item;bestDistance=distance;}
     }
     if(!best){this.say('Ingen egen byggdel framför dig.');return;}
-    this.removePiece(best,Math.max(1,Math.floor((best.cost.wood||0)*.5)));
+    this.removePiece(best,.5);
     this.say('Byggdelen revs. Resurser återvunna.');
   }
 
