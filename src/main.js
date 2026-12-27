@@ -58,7 +58,7 @@ function say(message){
 }
 const player=new Player({THREE,scene,collision,say,onHealth:value=>{health=value;updateHud();},groundHeight:(x,z)=>world.heightAt(x,z)});
 const inventory=new Inventory();
-player.tool=inventory.equipped||'hand';
+player.setTool(inventory.equipped||'hand');
 inventory.onChange=()=>{inventory.save();updateHud();renderInventory();};
 inventory.onBuild=()=>{buildCount++;updateHud();};
 inventory.onRemove=()=>{buildCount=Math.max(0,buildCount-1);updateHud();};
@@ -132,7 +132,7 @@ function craft(id){
  if(!inventory.has(r.cost)){say('Du saknar material till receptet.');return;}
  inventory.removeResources(r.cost);
  if(r.id==='workbench'){inventory.add('workbench',1);inventory.workbench=true;placeWorkbench();say('Crafting-bänken är byggd!');}
- else if(r.tool){inventory.add(id,1);player.tool=id;inventory.equipped=id;say(r.name+' tillverkad och utrustad!');}
+ else if(r.tool){inventory.add(id,1);player.setTool(id);inventory.equipped=id;say(r.name+' tillverkad och utrustad!');}
  else if(r.unlock){inventory.unlock(id);say(r.name.replace('Lås upp ','')+' upplåst!');}
  inventory.save();updateHud();renderInventory();
 }
@@ -148,7 +148,7 @@ recipeList.addEventListener('click',event=>{const b=event.target.closest('[data-
 document.querySelectorAll('[data-tool]').forEach(button=>button.addEventListener('click',()=>{
  const tool=button.dataset.tool;
  if(tool!=='hand'&&inventory.count(tool)===0){say('Du måste tillverka verktyget först.');return;}
- player.tool=tool;inventory.equipped=tool;inventory.save();renderInventory();say('Utrustat: '+button.textContent.trim());
+ player.setTool(tool);inventory.equipped=tool;inventory.save();renderInventory();say('Utrustat: '+button.textContent.trim());
 }));
 
 const start=document.getElementById('start');
@@ -187,7 +187,7 @@ function gather(){
     best.meshes.forEach(mesh=>scene.remove(mesh));collision.remove(best.collider);
     world.resources.splice(world.resources.indexOf(best),1);
     say('+'+amount+' '+(best.type==='wood'?'trä 🪵':best.type==='stone'?'sten 🪨':'metall ⛓️'));
-    updateHud();return;
+    updateHud();renderInventory();return;
   }
   let food=null,distance=3;
   for(const item of world.food){
