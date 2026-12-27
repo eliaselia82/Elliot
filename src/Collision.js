@@ -50,12 +50,6 @@ export class CollisionWorld {
 
   /** Test a rotated rectangular footprint against all registered obstacles. */
   overlapsBox(x, z, halfX, halfZ, rotation = 0, ignoreOwner = null) {
-    const axes = [
-      { x: Math.cos(rotation), z: Math.sin(rotation) },
-      { x: -Math.sin(rotation), z: Math.cos(rotation) },
-      { x: 1, z: 0 },
-      { x: 0, z: 1 }
-    ];
     const corners = (cx, cz, hx, hz, angle) => {
       const c = Math.cos(angle), s = Math.sin(angle);
       return [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]].map(([x0,z0]) => ({
@@ -67,6 +61,12 @@ export class CollisionWorld {
     return this.boxes.some(box => {
       if (ignoreOwner && box.owner === ignoreOwner) return false;
       const obstacle = corners(box.x,box.z,box.halfX,box.halfZ,box.rotation);
+      const axes = [
+        {x:Math.cos(rotation),z:Math.sin(rotation)},
+        {x:-Math.sin(rotation),z:Math.cos(rotation)},
+        {x:Math.cos(box.rotation),z:Math.sin(box.rotation)},
+        {x:-Math.sin(box.rotation),z:Math.cos(box.rotation)}
+      ];
       return axes.every(axis => {
         const a = candidate.map(p => p.x*axis.x+p.z*axis.z);
         const b = obstacle.map(p => p.x*axis.x+p.z*axis.z);
