@@ -161,8 +161,8 @@ document.getElementById('play').addEventListener('click',startGame);
 document.getElementById('resume').addEventListener('click',()=>renderer.domElement.requestPointerLock?.());
 document.addEventListener('pointerlockchange',()=>{
   locked=document.pointerLockElement===renderer.domElement;
-  if(!locked&&start.classList.contains('hidden')&&!gameOver)menu.classList.remove('hidden');
-  if(locked)menu.classList.add('hidden');
+  if(!locked&&start.classList.contains('hidden')&&!gameOver&&inventoryPanel.classList.contains('hidden'))menu.classList.remove('hidden');
+  else menu.classList.add('hidden');
 });
 document.addEventListener('mousemove',event=>{
   if(!locked)return;
