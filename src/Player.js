@@ -54,7 +54,7 @@ export class Player {
     };
     this.toolModels.axe=makeTool('axe');this.toolModels.pickaxe=makeTool('pickaxe');this.toolModels.sword=makeTool('sword');
     this.radius=.48;this.health=100;this.yaw=0;this.velocityY=0;this.onGround=true;
-    this.attackCooldown=0;this.speed=6.6;this.velocity=new THREE.Vector3();this.tool='hand';
+    this.attackCooldown=0;this.speed=6.6;this.stamina=100;this.velocity=new THREE.Vector3();this.tool='hand';this.attackSwing=0;
     this.position=this.group.position;this.position.y=this.groundHeight(0,0);
   }
   update(dt,keys,dayTime,actors=[]){
@@ -64,9 +64,12 @@ export class Player {
     if(keys.KeyW)input.add(forward);if(keys.KeyS)input.sub(forward);
     if(keys.KeyD)input.add(right);if(keys.KeyA)input.sub(right);
     if(input.lengthSq())input.normalize();
+    const sprinting=(keys.ShiftLeft||keys.ShiftRight)&&input.lengthSq()>.01&&this.stamina>1;
+    if(sprinting)this.stamina=Math.max(0,this.stamina-27*dt);else this.stamina=Math.min(100,this.stamina+19*dt);
+    const moveSpeed=sprinting?this.speed*1.48:this.speed;
     const acceleration=input.lengthSq()?24:30;
-    this.velocity.x+=(input.x*this.speed-this.velocity.x)*Math.min(1,acceleration*dt);
-    this.velocity.z+=(input.z*this.speed-this.velocity.z)*Math.min(1,acceleration*dt);
+    this.velocity.x+=(input.x*moveSpeed-this.velocity.x)*Math.min(1,acceleration*dt);
+    this.velocity.z+=(input.z*moveSpeed-this.velocity.z)*Math.min(1,acceleration*dt);
     const next=this.collision.moveCircle(this.position,this.radius,this.velocity.x*dt,this.velocity.z*dt,actors,this.position.y,2.4);
     this.position.x=next.x;this.position.z=next.z;
     if(input.lengthSq()>.01){
@@ -79,6 +82,9 @@ export class Player {
       this.arms.forEach(part=>part.rotation.x=0);
     }
     const floor=this.groundHeight(this.position.x,this.position.z);
+    this.group.position.y+=Math.sin(dayTime*2.8)*.008;
+    this.head.rotation.y=Math.sin(dayTime*1.2)*.035;
+    if(this.attackSwing>0){this.attackSwing=Math.max(0,this.attackSwing-dt);this.arms[1].rotation.x=-Math.sin((this.attackSwing/.24)*Math.PI)*1.25;}
     if(keys.Space&&this.onGround){this.velocityY=8.5;this.onGround=false;}
     this.velocityY-=22*dt;this.position.y+=this.velocityY*dt;
     if(this.position.y<floor){this.position.y=floor;this.velocityY=0;this.onGround=true;}
@@ -90,7 +96,7 @@ export class Player {
   }
   damage(amount){this.health=Math.max(0,this.health-amount);this.onHealth?.(this.health);}
   attack(enemies){
-    if(this.attackCooldown>0)return;this.attackCooldown=.55;
+    if(this.attackCooldown>0)return;this.attackCooldown=.55;this.attackSwing=.24;
     const facing=new this.THREE.Vector3(-Math.sin(this.group.rotation.y),0,-Math.cos(this.group.rotation.y));
     let hit=false;
     for(const enemy of enemies){
