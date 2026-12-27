@@ -8,7 +8,7 @@ export class BuildingSystem {
       wall:{label:'Vägg',cost:4,w:2,h:2.6,d:.32,y:1.3,solid:true},
       floor:{label:'Golv',cost:3,w:2,h:.18,d:2,y:.02,solid:false},
       roof:{label:'Tak',cost:4,w:2.2,h:.2,d:2.2,y:2.75,solid:false},
-      stairs:{label:'Trappa',cost:5,w:2,h:1.2,d:2,y:.6,solid:true},
+      stairs:{label:'Trappa',cost:5,w:2,h:1.2,d:2,y:0,solid:true},
       barrier:{label:'Barriär',cost:2,w:2,h:1,d:.28,y:.5,solid:true}
     };
     this.material=new THREE.MeshStandardMaterial({color:0x9b6236,roughness:.85});
@@ -49,8 +49,22 @@ export class BuildingSystem {
     const w=this.rotation%Math.PI===0?p.w:p.d,d=this.rotation%Math.PI===0?p.d:p.w;
     if(Math.hypot(pos.x-this.player.position.x,pos.z-this.player.position.z)<1.7){this.say('Placera lite längre bort.');return;}
     if(this.collision.overlaps(pos.x,pos.z,Math.max(w,d)*.48)){this.say('Platsen är blockerad.');return;}
-    const mesh=new this.THREE.Mesh(new this.THREE.BoxGeometry(p.w,p.h,p.d),this.material);
-    mesh.position.set(pos.x,p.y,pos.z);mesh.rotation.y=this.rotation;mesh.castShadow=true;mesh.receiveShadow=true;this.scene.add(mesh);
+    let mesh;
+    if(this.selected==='stairs'){
+      // Four overlapping risers create a simple stepped profile.
+      mesh=new this.THREE.Group();
+      const stepDepth=p.d/4,stepHeight=p.h/4;
+      for(let i=0;i<4;i++){
+        const height=stepHeight*(i+1);
+        const step=new this.THREE.Mesh(new this.THREE.BoxGeometry(p.w,height,stepDepth),this.material);
+        step.position.set(0,height/2,p.d/2-stepDepth/2-i*stepDepth);
+        step.castShadow=true;step.receiveShadow=true;mesh.add(step);
+      }
+    }else{
+      mesh=new this.THREE.Mesh(new this.THREE.BoxGeometry(p.w,p.h,p.d),this.material);
+      mesh.castShadow=true;mesh.receiveShadow=true;
+    }
+    mesh.position.set(pos.x,p.y,pos.z);mesh.rotation.y=this.rotation;this.scene.add(mesh);
     let collider=null;
     if(p.solid)collider=this.collision.addBox(pos.x,pos.z,w/2+.12,d/2+.12,{mesh,owner:mesh});
     this.inventory.wood-=p.cost;this.placed.push({mesh,collider});
