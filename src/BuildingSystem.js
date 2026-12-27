@@ -54,7 +54,7 @@ export class BuildingSystem {
     let collider=null;
     if(p.solid)collider=this.collision.addBox(pos.x,pos.z,w/2+.12,d/2+.12,{mesh,owner:mesh});
     this.inventory.wood-=p.cost;this.placed.push({mesh,collider});
-    this.inventory.onChange?.();this.say(`${p.label} byggd!`);
+    this.inventory.onChange?.();this.inventory.onBuild?.();this.say(`${p.label} byggd!`);
   }
   demolish(){
     let best=null,bestDistance=5.5;
