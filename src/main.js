@@ -100,7 +100,7 @@ function say(message){
   clearTimeout(say.timer);say.timer=setTimeout(()=>ui.message.style.opacity=0,1700);
 }
 const player=new Player({THREE,scene,collision,say,onHealth:value=>{health=value;updateHud();}});
-const inventory={get wood(){return woodCount;},set wood(value){woodCount=value;},onChange:updateHud};
+const inventory={get wood(){return woodCount;},set wood(value){woodCount=value;},onChange:updateHud,onBuild(){buildCount++;updateHud();},onRemove(){buildCount=Math.max(0,buildCount-1);updateHud();}};
 const cameraController=new CameraController({camera,collision,domElement:renderer.domElement});
 const enemies=[];
 const enemyTypes=['skogsande','stenvaektare','snabbvarelse'];
