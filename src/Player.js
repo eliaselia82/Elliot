@@ -34,7 +34,7 @@ export class Player {
       this.arms.push(arm);
     }
     this.radius=.48;this.health=100;this.yaw=0;this.velocityY=0;this.onGround=true;
-    this.attackCooldown=0;this.speed=6.6;this.velocity=new THREE.Vector3();
+    this.attackCooldown=0;this.speed=6.6;this.velocity=new THREE.Vector3();this.tool='hand';
     this.position=this.group.position;this.position.y=this.groundHeight(0,0);
   }
   update(dt,keys,dayTime,actors=[]){
@@ -72,8 +72,8 @@ export class Player {
     for(const enemy of enemies){
       const offset=enemy.position.clone().sub(this.position);offset.y=0;
       const distance=offset.length();
-      if(distance<2.6&&distance>.001&&facing.dot(offset.normalize())>.15){enemy.takeDamage(40);hit=true;}
+      if(distance<2.6&&distance>.001&&facing.dot(offset.normalize())>.15){enemy.takeDamage(({hand:12,axe:22,pickaxe:16,sword:55})[this.tool]||12);hit=true;}
     }
-    this.say(hit?'Träff! ✨':'Ingen varelse framför dig.');
+    this.say(hit?({hand:'Träff! 👊',axe:'Yxträff! 🪓',pickaxe:'Hackträff! ⛏️',sword:'Svärdsträff! ⚔️'}[this.tool]||'Träff!'):'Ingen varelse framför dig.');
   }
 }
