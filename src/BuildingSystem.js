@@ -8,7 +8,7 @@ export class BuildingSystem {
       wall:{label:'Tegelvägg',cost:5,w:2,h:2.6,d:.32,y:1.3,solid:true},
       floor:{label:'Golvplatta',cost:4,w:2,h:.22,d:2,y:.02,solid:false},
       roof:{label:'Takplatta',cost:5,w:2.2,h:.22,d:2.2,y:2.8,solid:false},
-      stairs:{label:'Trappa',cost:6,w:2,h:1.3,d:2,y:.05,solid:true},
+      stairs:{label:'Trappa',cost:6,w:2,h:1.3,d:2,y:.05,solid:false},
       barrier:{label:'Barriär',cost:3,w:2,h:1,d:.32,y:.5,solid:true},
       door:{label:'Dörr',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true},
       window:{label:'Fönstervägg',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true}
@@ -104,7 +104,19 @@ export class BuildingSystem {
     const p=this.catalog[this.selected],pos=this.getPlacement(),size=this.dimensions();
     const mesh=this.createPiece(this.selected);
     mesh.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);mesh.rotation.y=this.rotation;this.scene.add(mesh);
-    const collider=p.solid?this.collision.addBox(pos.x,pos.z,size.w/2+.12,size.d/2+.12,{mesh,owner:mesh}):null;
+    let collider=null;
+    if(p.solid&&this.selected==='door'){
+      // Leave the doorway clear at ground level; only the two jambs block movement.
+      const offset=this.rotation%(Math.PI*2);
+      const sideA=new this.THREE.Vector3(-.76,0,0).applyAxisAngle(new this.THREE.Vector3(0,1,0),offset);
+      const sideB=new this.THREE.Vector3(.76,0,0).applyAxisAngle(new this.THREE.Vector3(0,1,0),offset);
+      collider=[
+        this.collision.addBox(pos.x+sideA.x,pos.z+sideA.z,.25,.22,{mesh,owner:mesh}),
+        this.collision.addBox(pos.x+sideB.x,pos.z+sideB.z,.25,.22,{mesh,owner:mesh})
+      ];
+    }else if(p.solid){
+      collider=[this.collision.addBox(pos.x,pos.z,size.w/2+.12,size.d/2+.12,{mesh,owner:mesh})];
+    }
     this.inventory.wood-=p.cost;this.placed.push({mesh,collider});
     this.inventory.onChange?.();this.inventory.onBuild?.();this.say(p.label+' placerad!');
   }
@@ -117,7 +129,7 @@ export class BuildingSystem {
       if(distance<bestDistance&&distance>.1&&facing.dot(offset.normalize())>.05){best=item;bestDistance=distance;}
     }
     if(!best){this.say('Ingen egen byggdel framför dig.');return;}
-    this.scene.remove(best.mesh);if(best.collider)this.collision.remove(best.collider);
+    this.scene.remove(best.mesh);if(best.collider)best.collider.forEach(box=>this.collision.remove(box));
     this.placed.splice(this.placed.indexOf(best),1);
     this.inventory.wood+=1;this.inventory.onChange?.();this.inventory.onRemove?.();this.say('Byggdelen revs. +1 trä');
   }
