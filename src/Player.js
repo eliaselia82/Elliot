@@ -47,7 +47,7 @@ export class Player {
     const acceleration=input.lengthSq()?24:30;
     this.velocity.x+=(input.x*this.speed-this.velocity.x)*Math.min(1,acceleration*dt);
     this.velocity.z+=(input.z*this.speed-this.velocity.z)*Math.min(1,acceleration*dt);
-    const next=this.collision.moveCircle(this.position,this.radius,this.velocity.x*dt,this.velocity.z*dt,actors);
+    const next=this.collision.moveCircle(this.position,this.radius,this.velocity.x*dt,this.velocity.z*dt,actors,this.position.y,2.4);
     this.position.x=next.x;this.position.z=next.z;
     if(input.lengthSq()>.01){
       this.group.rotation.y=Math.atan2(-input.x,-input.z);
