@@ -92,6 +92,8 @@ const recipes=[
  {id:'tower',name:'Lås upp vakttorn',icon:'🏰',cost:{wood:15,stone:12,metal:3},bench:true,unlock:true}
 ];
 const inventoryPanel=document.getElementById('inventory-panel');
+let workbenchPosition=null;
+function nearWorkbench(){return !!workbenchPosition&&Math.hypot(player.position.x-workbenchPosition.x,player.position.z-workbenchPosition.z)<5.5;}
 const slotGrid=document.getElementById('backpack-slots');
 const recipeList=document.getElementById('recipe-list');
 function costText(cost){
@@ -106,9 +108,9 @@ function renderInventory(){
  recipeList.innerHTML=recipes.map(r=>{
   const owned=r.once&&(r.id==='workbench'?inventory.workbench:inventory.unlocked.has(r.id));
   const ownedTool=r.tool&&inventory.count(r.id)>0;
-  const needsBench=r.bench&&!inventory.workbench;
+  const needsBench=r.bench&&(!inventory.workbench||!nearWorkbench());
   const can=inventory.has(r.cost)&&!owned&&!ownedTool&&!needsBench;
-  return '<button class="recipe '+(can?'':'disabled')+'" data-recipe="'+r.id+'" '+(can?'':'disabled')+'><span>'+r.icon+' '+r.name+'</span><small>'+(owned?'REDAN KLAR':needsBench?'KRÄVER CRAFTING-BÄNK':costText(r.cost))+'</small></button>';
+  return '<button class="recipe '+(can?'':'disabled')+'" data-recipe="'+r.id+'" '+(can?'':'disabled')+'><span>'+r.icon+' '+r.name+'</span><small>'+(owned?'REDAN KLAR':needsBench?(inventory.workbench?'GÅ TILL CRAFTING-BÄNKEN':'KRÄVER CRAFTING-BÄNK'):costText(r.cost))+'</small></button>';
  }).join('');
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('equipped',player.tool===b.dataset.tool));
 }
@@ -119,14 +121,15 @@ function placeWorkbench(){
   const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,1,.16),woodMat);leg.position.set(x,.5,z);leg.castShadow=true;g.add(leg);
  }
  const vice=new THREE.Mesh(new THREE.BoxGeometry(.32,.22,.28),metalMat);vice.position.set(.62,1.27,-.28);g.add(vice);
- g.position.set(player.position.x+2,world.heightAt(player.position.x+2,player.position.z),player.position.z+1);
- scene.add(g);
+ g.position.set(player.position.x+2,world.heightAt(player.position.x+2,player.position.z+1),player.position.z+1);
+ scene.add(g);workbenchPosition=g.position.clone();
+ collision.addBox(g.position.x,g.position.z,.95,.58,{mesh:g,minY:g.position.y,maxY:g.position.y+1.4});
 }
-if(inventory.workbench)placeWorkbench();
 if(inventory.workbench)placeWorkbench();
 function craft(id){
  const r=recipes.find(x=>x.id===id);if(!r)return;
- if(r.bench&&!inventory.workbench){say('Du behöver en crafting-bänk först.');return;}
+ if(r.bench&&!inventory.workbench){say('Du behöver bygga en crafting-bänk först.');return;}
+ if(r.bench&&!nearWorkbench()){say('Gå närmare crafting-bänken för att tillverka detta.');return;}
  if(r.once&&(r.id==='workbench'?inventory.workbench:inventory.unlocked.has(id))){say('Det receptet är redan upplåst.');return;}
  if(r.tool&&inventory.count(id)>0){say('Du har redan tillverkat det verktyget.');return;}
  if(!inventory.has(r.cost)){say('Du saknar material till receptet.');return;}
