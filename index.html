@@ -152,5 +152,17 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
   });
 })();
 </script>
-<script type="module" src="./src/main.js"></script>
+<script type="module">
+import('./src/main.js').catch(error=>{
+  const panel=document.getElementById('startup-error');
+  const text=document.getElementById('startup-error-text');
+  const detail=error?.stack||error?.message||String(error);
+  window.__gameModuleError=detail;
+  if(panel&&text){
+    text.textContent='Tekniskt fel när spelet laddades: '+detail;
+    panel.classList.remove('hidden');
+  }
+  console.error('Blockvärlden kunde inte starta:',error);
+});
+</script>
 </body></html>
