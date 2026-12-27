@@ -13,7 +13,7 @@ Open the GitHub Pages site: https://eliaselia82.github.io/Elliot/
 - **E** — gather nearby wood, stone or berries
 - **F** — close-range creature defense
 - **B** — toggle building mode
-- **1–7** — wall, floor, roof, stairs, barrier, door, window
+- **1–9** — wall, floor, roof, stairs, barrier, door, window, pillar, watchtower
 - **R** — rotate selected building part
 - **Left click** — place a part
 - **Q / right click** — remove a part you built
@@ -22,8 +22,8 @@ Open the GitHub Pages site: https://eliaselia82.github.io/Elliot/
 ## Current features
 - Procedurally shaped island with rolling terrain, shoreline, ocean, forest, rocks, berries, clouds and distant mountains.
 - Toy-brick minifigure player with movement animation, jumping, health and stamina-like survival pressure through hunger.
-- Three fantasy creature types with health bars and patrol/chase/approach AI.
-- Grid-snapped building with ghost placement validation, brick seams/studs, doors, windows, stairs, roofs, floors and demolition.
+- Three fantasy creature types with health bars and patrol/chase/approach AI; player and creatures block one another during movement.
+- Grid-snapped building with rotated collision checks, ghost placement validation, brick seams/studs, doors, windows, stairs, roofs, floors, pillars, watchtowers, destructible building-part health and demolition.
 - Smooth third-person camera with mouse look, scroll zoom and obstacle clipping.
 - Day/night lighting, simple quest objective, inventory HUD and responsive touch action buttons.
 
