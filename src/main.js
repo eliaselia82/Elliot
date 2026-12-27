@@ -121,7 +121,7 @@ function gather(){
     world.food.splice(world.food.indexOf(food),1);say('Bär hittade! +mat');updateHud();
   }else say('Kom närmare ett träd, en sten eller en bärbuske.');
 }
-const buildKeys={Digit1:'wall',Digit2:'floor',Digit3:'roof',Digit4:'stairs',Digit5:'barrier',Digit6:'door',Digit7:'window'};
+const buildKeys={Digit1:'wall',Digit2:'floor',Digit3:'roof',Digit4:'stairs',Digit5:'barrier',Digit6:'door',Digit7:'window',Digit8:'pillar',Digit9:'tower'};
 document.addEventListener('keydown',event=>{
   keys[event.code]=true;
   if(['Space','ArrowUp','ArrowDown'].includes(event.code))event.preventDefault();
@@ -164,10 +164,10 @@ function update(dt){
     damageClock+=dt;
     if(damageClock>1.5){player.damage(1);damageClock=0;if(player.health<=0)endGame();}
   }
-  player.update(dt,keys,dayTime);
+  player.update(dt,keys,dayTime,enemies);
   player.position.x=Math.max(-70,Math.min(70,player.position.x));
   player.position.z=Math.max(-70,Math.min(70,player.position.z));
-  for(const enemy of enemies)enemy.update(dt,player,dayTime);
+  for(const enemy of enemies)enemy.update(dt,player,dayTime,enemies);
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].dead)enemies.splice(i,1);
   building.update();cameraController.update(dt,player.position);
   if(!questDone&&woodCount>=10&&stoneCount>=6&&buildCount>=3){questDone=true;say('Uppdrag slutfört! Du är öns byggmästare.');}
