@@ -1,46 +1,31 @@
-import {EffectComposer} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
-import {RenderPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
-import {SMAAPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/SMAAPass.js';
-import {OutputPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
-
 /**
- * Central graphics quality settings.
- * Keep bloom subtle and pixel ratio capped for browser performance.
- * SSAO is deliberately omitted from the default path: the island has many
- * shadow-casting objects, and a full-resolution AO pass is expensive.
+ * Modular visual upgrade for Blockvärlden.
+ * Core lighting and shadows are dependency-free; post-processing loads lazily.
+ * If an addon/CDN is unavailable, the game still renders normally.
  */
 export const GRAPHICS_QUALITY = {
-  maxPixelRatio: 1.6,
+  maxPixelRatio: 1.5,
   shadowMapSize: 2048,
-  bloomStrength: 0.16,
-  bloomRadius: 0.34,
-  bloomThreshold: 0.88,
-  fogDensity: 0.0038
+  bloomStrength: 0.14,
+  bloomRadius: 0.32,
+  bloomThreshold: 0.9,
+  fogDensity: 0.0032
 };
 
 export class GraphicsPipeline {
   constructor({THREE,scene,camera,renderer,sun}){
     this.THREE=THREE;this.scene=scene;this.camera=camera;this.renderer=renderer;this.sun=sun;
+    this.composer=null;
     this.configureRenderer();
     this.configureLighting();
     this.configureAtmosphere();
-    this.composer=new EffectComposer(renderer);
-    this.composer.addPass(new RenderPass(scene,camera));
-    this.bloom=new UnrealBloomPass(
-      new THREE.Vector2(innerWidth,innerHeight),
-      GRAPHICS_QUALITY.bloomStrength,
-      GRAPHICS_QUALITY.bloomRadius,
-      GRAPHICS_QUALITY.bloomThreshold
-    );
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new SMAAPass(innerWidth,innerHeight));
-    this.composer.addPass(new OutputPass());
+    // Never block game startup on optional visual addons.
+    this.loadPostProcessing();
   }
 
   configureRenderer(){
     const r=this.renderer;
-    r.setPixelRatio(Math.min(devicePixelRatio||1,GRAPHICS_QUALITY.maxPixelRatio));
+    r.setPixelRatio(Math.min(window.devicePixelRatio||1,GRAPHICS_QUALITY.maxPixelRatio));
     r.shadowMap.enabled=true;
     r.shadowMap.type=this.THREE.PCFSoftShadowMap;
     r.outputColorSpace=this.THREE.SRGBColorSpace;
@@ -51,7 +36,6 @@ export class GraphicsPipeline {
 
   configureLighting(){
     const T=this.THREE;
-    // Soft sky fill keeps shaded surfaces readable without flattening the sun.
     this.hemisphere=new T.HemisphereLight(0xdff4ff,0x596447,1.35);
     this.scene.add(this.hemisphere);
     this.fill=new T.AmbientLight(0x9ab8c5,.22);
@@ -75,11 +59,43 @@ export class GraphicsPipeline {
     this.scene.fog=new T.FogExp2(0x8bcde9,GRAPHICS_QUALITY.fogDensity);
   }
 
-  render(){this.composer.render();}
+  async loadPostProcessing(){
+    try{
+      const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/';
+      const [composerModule,renderModule,bloomModule,smaaModule,outputModule]=await Promise.all([
+        import(base+'EffectComposer.js'),
+        import(base+'RenderPass.js'),
+        import(base+'UnrealBloomPass.js'),
+        import(base+'SMAAPass.js'),
+        import(base+'OutputPass.js')
+      ]);
+      const T=this.THREE;
+      const composer=new composerModule.EffectComposer(this.renderer);
+      composer.addPass(new renderModule.RenderPass(this.scene,this.camera));
+      composer.addPass(new bloomModule.UnrealBloomPass(
+        new T.Vector2(window.innerWidth,window.innerHeight),
+        GRAPHICS_QUALITY.bloomStrength,
+        GRAPHICS_QUALITY.bloomRadius,
+        GRAPHICS_QUALITY.bloomThreshold
+      ));
+      composer.addPass(new smaaModule.SMAAPass(window.innerWidth,window.innerHeight));
+      composer.addPass(new outputModule.OutputPass());
+      this.composer=composer;
+    }catch(error){
+      // Keep the playable WebGL renderer as a safe fallback.
+      console.warn('Post-processing kunde inte laddas; grundgrafiken används.',error);
+      this.composer=null;
+    }
+  }
+
+  render(){
+    if(this.composer)this.composer.render();
+    else this.renderer.render(this.scene,this.camera);
+  }
 
   resize(width,height){
     this.camera.aspect=width/height;this.camera.updateProjectionMatrix();
     this.renderer.setSize(width,height);
-    this.composer.setSize(width,height);
+    if(this.composer)this.composer.setSize(width,height);
   }
 }
