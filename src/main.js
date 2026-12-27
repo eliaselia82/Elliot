@@ -10,30 +10,20 @@ import {ExpansionWorld} from './Expansion.js';
 import {JaegerResourceSystem} from './Resource.js';
 import {JaegerAssembly} from './JaegerAssembly.js';
 import {JAEGER_PARTS} from './JaegerParts.js';
+import {GraphicsPipeline} from './Graphics.js';
 
 // ------------------------------------------------------------
 // Renderer, lighting and world
 // ------------------------------------------------------------
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x86d5f4);
-scene.fog=new THREE.Fog(0x86d5f4,55,155);
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,240);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,260);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff6ff,0x597044,2.1));
-const sun=new THREE.DirectionalLight(0xfff0cf,2.4);
+const sun=new THREE.DirectionalLight(0xffedcf,2.25);
 sun.position.set(-35,55,25);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-90;sun.shadow.camera.right=90;
-sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;
 scene.add(sun);
+const graphics=new GraphicsPipeline({THREE,scene,camera,renderer,sun});
 const collision=new CollisionWorld();
 const world=new World({scene,collision});
 const expansion=new ExpansionWorld({THREE,scene,groundHeight:(x,z)=>world.heightAt(x,z)});
@@ -276,11 +266,9 @@ function update(dt){
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;
-  update(dt);renderer.render(scene,camera);
+  update(dt);graphics.render();
 }
 requestAnimationFrame(loop);
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
-});
+addEventListener('resize',()=>graphics.resize(innerWidth,innerHeight));
 updateHud();
 window.__gameModuleReady=true;
