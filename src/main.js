@@ -244,8 +244,10 @@ function update(dt){
   const day=Math.floor(dayTime/180)+1,phase=(dayTime%180)/180;
   const daylight=(Math.sin(phase*Math.PI*2-Math.PI/2)+1)/2;
   ui.day.textContent=day;ui.clock.textContent=daylight>.25?'DAG':'NATT';
-  sun.intensity=.22+daylight*2.15;
+  sun.intensity=.18+daylight*2.05;
   sun.position.set(Math.cos(phase*Math.PI*2)*42,22+daylight*42,Math.sin(phase*Math.PI*2)*42);
+  graphics.hemisphere.intensity=.62+daylight*.95;
+  graphics.fill.intensity=.1+daylight*.12;
   scene.background.setHSL(.54,.62,.22+daylight*.32);
   scene.fog.color.copy(scene.background);
   hungerClock+=dt;
