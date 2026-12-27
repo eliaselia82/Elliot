@@ -58,7 +58,7 @@ export class Player {
   attack(enemies) {
     if (this.attackCooldown > 0) return;
     this.attackCooldown = .48;
-    const facing = new this.THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
+    const facing = new this.THREE.Vector3(-Math.sin(this.group.rotation.y),0,-Math.cos(this.group.rotation.y));
     let hit = false;
     for (const enemy of enemies) {
       const offset = enemy.position.clone().sub(this.position); offset.y = 0;
