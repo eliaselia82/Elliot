@@ -121,6 +121,7 @@ function placeWorkbench(){
  g.position.set(player.position.x+2,world.heightAt(player.position.x+2,player.position.z),player.position.z+1);
  scene.add(g);
 }
+if(inventory.workbench)placeWorkbench();
 function craft(id){
  const r=recipes.find(x=>x.id===id);if(!r)return;
  if(r.bench&&!inventory.workbench){say('Du behöver en crafting-bänk först.');return;}
@@ -134,7 +135,7 @@ function craft(id){
  inventory.save();updateHud();renderInventory();
 }
 function toggleInventory(force){
- const open=force===undefined?inventoryPanel.classList.contains('hidden'):!force;
+ const open=force===undefined?inventoryPanel.classList.contains('hidden'):force;
  inventoryPanel.classList.toggle('hidden',!open);
  if(open)renderInventory();
 }
