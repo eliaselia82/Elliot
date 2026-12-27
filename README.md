@@ -1,37 +1,40 @@
-# Blockvärlden
+# Blockvärlden – Öns äventyr
 
-A browser-based 3D survival and building game using Three.js modules.
+A browser-based, original toy-brick-inspired 3D survival and building adventure made with Three.js. It takes inspiration from the colourful, playful building-and-exploration genre, while using original geometry and game code.
 
-## Run
-Open `index.html` in a modern browser with an internet connection. Three.js is loaded from jsDelivr.
+## Play
+Open the GitHub Pages site: https://eliaselia82.github.io/Elliot/
 
 ## Controls
 - **WASD** — move
 - **Mouse** — look around (click Play to capture the mouse)
-- **Mouse wheel** — zoom camera in/out
+- **Mouse wheel** — zoom camera
 - **Space** — jump
 - **E** — gather nearby wood, stone or berries
-- **F** — melee attack in the direction you are facing
+- **F** — close-range creature defense
 - **B** — toggle building mode
-- **1–5** — select wall, floor, roof, stairs or barrier
-- **R** — rotate the selected building piece
-- **Left click** — place a building piece
-- **Right click** — remove a nearby piece you built
-- **Esc** — release the mouse
+- **1–7** — wall, floor, roof, stairs, barrier, door, window
+- **R** — rotate selected building part
+- **Left click** — place a part
+- **Q / right click** — remove a part you built
+- **Esc** — pause / release the mouse
 
-## Gameplay systems
-- XZ-plane circle-vs-AABB collision with sub-stepped movement and wall sliding.
-- Three enemy archetypes with health, patrol/chase/attack states and environmental collision.
-- Grid-snapped building previews, resource costs, solid colliders and demolition.
-- Smooth third-person camera with adjustable zoom and obstacle clipping.
+## Current features
+- Procedurally shaped island with rolling terrain, shoreline, ocean, forest, rocks, berries, clouds and distant mountains.
+- Toy-brick minifigure player with movement animation, jumping, health and stamina-like survival pressure through hunger.
+- Three fantasy creature types with health bars and patrol/chase/approach AI.
+- Grid-snapped building with ghost placement validation, brick seams/studs, doors, windows, stairs, roofs, floors and demolition.
+- Smooth third-person camera with mouse look, scroll zoom and obstacle clipping.
+- Day/night lighting, simple quest objective, inventory HUD and responsive touch action buttons.
 
 ## Project structure
-- `src/main.js` — scene setup, world, input and game loop
+- `src/main.js` — game setup, input, HUD, quests and game loop
+- `src/World.js` — procedural island, forest, landmarks, clouds and resources
 - `src/Collision.js` — collision world and camera obstruction checks
-- `src/Player.js` — player movement, health and melee attack
-- `src/Enemy.js` — enemy types and simple AI
-- `src/BuildingSystem.js` — grid placement, previews and demolition
-- `src/CameraController.js` — third-person follow camera and zoom
+- `src/Player.js` — toy-brick player, movement, health and combat input
+- `src/Enemy.js` — fantasy creature types and simple AI
+- `src/BuildingSystem.js` — building catalogue, preview, placement and demolition
+- `src/CameraController.js` — third-person camera and zoom
 
-## Publish
-GitHub Actions deploys the repository to GitHub Pages when changes are pushed to `main`. Check the **Actions** tab if the latest version has not appeared yet.
+## Deployment
+GitHub Actions deploys the site to GitHub Pages after commits to `main`. See the repository's Actions tab for the latest deployment.
