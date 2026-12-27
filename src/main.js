@@ -134,8 +134,14 @@ function craft(id){
  if(r.tool&&inventory.count(id)>0){say('Du har redan tillverkat det verktyget.');return;}
  if(!inventory.has(r.cost)){say('Du saknar material till receptet.');return;}
  inventory.removeResources(r.cost);
- if(r.id==='workbench'){inventory.add('workbench',1);inventory.workbench=true;placeWorkbench();say('Crafting-bänken är byggd!');}
- else if(r.tool){inventory.add(id,1);player.setTool(id);inventory.equipped=id;say(r.name+' tillverkad och utrustad!');}
+ if(r.id==='workbench'){
+  if(!inventory.add('workbench',1)){Object.entries(r.cost).forEach(([item,n])=>inventory.add(item,n));say('Ryggsäcken är full!');return;}
+  inventory.workbench=true;placeWorkbench();say('Crafting-bänken är byggd!');
+ }
+ else if(r.tool){
+  if(!inventory.add(id,1)){Object.entries(r.cost).forEach(([item,n])=>inventory.add(item,n));say('Ryggsäcken är full!');return;}
+  player.setTool(id);inventory.equipped=id;say(r.name+' tillverkad och utrustad!');
+ }
  else if(r.unlock){inventory.unlock(id);say(r.name.replace('Lås upp ','')+' upplåst!');}
  inventory.save();updateHud();renderInventory();
 }
