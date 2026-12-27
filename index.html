@@ -87,7 +87,7 @@ h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weigh
   <p>Utforska en färgglad ö, samla resurser, upptäck skogsvarelser och bygg ditt eget lilla fort av stora klossar.</p>
   <div class="pills"><span>🌳 Levande skog</span><span>🧱 Klossbygge</span><span>🌙 Dag & natt</span><span>👾 Varelser</span></div>
   <p><b>WASD</b> gå · <b>Mus</b> titta · <b>Space</b> hoppa · <b>E</b> samla · <b>F</b> försvara dig · <b>B</b> byggläge</p>
-  <button class="primary" id="play">STARTA ÄVENTYRET</button>
+  <button class="primary" id="play" onclick="document.getElementById('start').classList.add('hidden');document.getElementById('startup-error').classList.add('hidden');">STARTA ÄVENTYRET</button>
  </div>
 </div>
 <div id="pause" class="hidden"><div class="card"><div class="logo">⏸️</div><h1>PAUS</h1><p>Spelet är pausat. Klicka nedan för att fortsätta.</p><button class="primary" id="resume">FORTSÄTT</button></div></div>
