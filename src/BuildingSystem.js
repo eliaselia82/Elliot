@@ -1,126 +1,218 @@
-/** Modular snap-grid toy-brick building system with preview, placement and demolition. */
+/**
+ * Grid-snapped toy-brick construction.
+ * Piece definitions are data-driven; geometry and collision are created per placed piece.
+ */
 export class BuildingSystem {
-  constructor({THREE,scene,collision,player,inventory,say,groundHeight=()=>0}){
+  constructor({THREE,scene,collision,player,inventory,say,groundHeight=()=>0}) {
     this.THREE=THREE;this.scene=scene;this.collision=collision;this.player=player;
-    this.inventory=inventory;this.say=say;this.groundHeight=groundHeight;this.grid=2;this.rotation=0;this.active=false;
-    this.selected='wall';this.preview=null;this.placed=[];
+    this.inventory=inventory;this.say=say;this.groundHeight=groundHeight;
+    this.grid=2;this.rotation=0;this.active=false;this.selected='wall';
+    this.preview=null;this.placed=[];
     this.catalog={
-      wall:{label:'Tegelvägg',cost:5,w:2,h:2.6,d:.32,y:1.3,solid:true},
-      floor:{label:'Golvplatta',cost:4,w:2,h:.22,d:2,y:.02,solid:false},
-      roof:{label:'Takplatta',cost:5,w:2.2,h:.22,d:2.2,y:2.8,solid:false},
-      stairs:{label:'Trappa',cost:6,w:2,h:1.3,d:2,y:.05,solid:false},
-      barrier:{label:'Barriär',cost:3,w:2,h:1,d:.32,y:.5,solid:true},
-      door:{label:'Dörr',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true},
-      window:{label:'Fönstervägg',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true}
+      wall:{label:'Tegelvägg',cost:5,w:2,h:2.6,d:.32,y:1.3,solid:true,hp:180},
+      floor:{label:'Golvplatta',cost:4,w:2,h:.22,d:2,y:.02,solid:false,hp:140},
+      roof:{label:'Takplatta',cost:5,w:2.2,h:.22,d:2.2,y:2.8,solid:false,hp:140},
+      stairs:{label:'Trappa',cost:6,w:2,h:1.3,d:2,y:.05,solid:false,hp:160},
+      barrier:{label:'Barriär',cost:3,w:2,h:1,d:.32,y:.5,solid:true,hp:110},
+      door:{label:'Dörr',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true,hp:150},
+      window:{label:'Fönstervägg',cost:6,w:2,h:2.6,d:.32,y:1.3,solid:true,hp:150},
+      pillar:{label:'Pelare',cost:4,w:.55,h:2.8,d:.55,y:1.4,solid:true,hp:200},
+      tower:{label:'Vakttorn',cost:14,w:4,h:5.2,d:4,y:2.6,solid:true,hp:420}
     };
     this.woodMat=new THREE.MeshStandardMaterial({color:0xb9783e,roughness:.8});
     this.lightMat=new THREE.MeshStandardMaterial({color:0xe6b66e,roughness:.8});
     this.darkMat=new THREE.MeshStandardMaterial({color:0x68452f,roughness:.9});
     this.glassMat=new THREE.MeshStandardMaterial({color:0x77d8ee,metalness:.15,roughness:.2});
-    this.ghostValid=new THREE.MeshBasicMaterial({color:0x5dffc0,transparent:true,opacity:.35,depthWrite:false});
-    this.ghostInvalid=new THREE.MeshBasicMaterial({color:0xff5d5d,transparent:true,opacity:.35,depthWrite:false});
+    this.ghostValid=new THREE.MeshBasicMaterial({color:0x5dffc0,transparent:true,opacity:.32,depthWrite:false});
+    this.ghostInvalid=new THREE.MeshBasicMaterial({color:0xff5d5d,transparent:true,opacity:.34,depthWrite:false});
   }
-  select(type){if(!this.catalog[type])return;this.selected=type;this.refreshPreview();}
-  toggle(){
+
+  select(type) {
+    if(!this.catalog[type])return;
+    this.selected=type;this.refreshPreview();
+  }
+
+  toggle() {
     this.active=!this.active;
-    if(this.active){this.refreshPreview();this.say('Byggläge: 1–7 väljer del · R roterar · vänsterklick bygger.');}
+    if(this.active){this.refreshPreview();this.say('Byggläge: välj del · R roterar · klicka för att bygga.');}
     else{this.clearPreview();this.say('Byggläge avslutat.');}
   }
-  clearPreview(){if(this.preview){this.scene.remove(this.preview);this.preview.geometry.dispose();this.preview=null;}}
-  refreshPreview(){
-    this.clearPreview();if(!this.active)return;
-    const p=this.catalog[this.selected];
-    this.preview=new this.THREE.Mesh(new this.THREE.BoxGeometry(p.w,p.h,p.d),this.ghostValid);
+
+  clearPreview() {
+    if(!this.preview)return;
+    this.scene.remove(this.preview);
+    this.preview.traverse?.(node=>{if(node.geometry)node.geometry.dispose();});
+    this.preview=null;
+  }
+
+  refreshPreview() {
+    this.clearPreview();
+    if(!this.active)return;
+    this.preview=this.createPiece(this.selected);
+    this.preview.traverse(node=>{
+      if(node.isMesh)node.material=this.ghostValid;
+    });
     this.scene.add(this.preview);
   }
-  getPlacement(){
+
+  getPlacement() {
     const dir=new this.THREE.Vector3(-Math.sin(this.player.yaw),0,-Math.cos(this.player.yaw));
-    return {x:Math.round((this.player.position.x+dir.x*3)/this.grid)*this.grid,
-      z:Math.round((this.player.position.z+dir.z*3)/this.grid)*this.grid};
+    return {
+      x:Math.round((this.player.position.x+dir.x*3)/this.grid)*this.grid,
+      z:Math.round((this.player.position.z+dir.z*3)/this.grid)*this.grid
+    };
   }
-  dimensions(){
-    const p=this.catalog[this.selected],quarter=Math.round(this.rotation/(Math.PI/2))%2===1;
+
+  dimensions() {
+    const p=this.catalog[this.selected];
+    const quarter=Math.round(this.rotation/(Math.PI/2))%2===1;
     return {w:quarter?p.d:p.w,d:quarter?p.w:p.d};
   }
-  canPlace(){
+
+  canPlace() {
     const p=this.catalog[this.selected],pos=this.getPlacement(),size=this.dimensions();
     if(this.inventory.wood<p.cost)return false;
     if(Math.hypot(pos.x-this.player.position.x,pos.z-this.player.position.z)<1.65)return false;
-    return !this.collision.overlaps(pos.x,pos.z,Math.hypot(size.w,size.d)*.5);
+    if(p.solid&&this.collision.overlapsBox(pos.x,pos.z,size.w/2,size.d/2,this.rotation))return false;
+    return true;
   }
-  update(){
+
+  update() {
     if(!this.active||!this.preview)return;
     const p=this.catalog[this.selected],pos=this.getPlacement();
-    this.preview.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);this.preview.rotation.y=this.rotation;
-    this.preview.material=this.canPlace()?this.ghostValid:this.ghostInvalid;
+    this.preview.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);
+    this.preview.rotation.y=this.rotation;
+    const material=this.canPlace()?this.ghostValid:this.ghostInvalid;
+    this.preview.traverse(node=>{if(node.isMesh)node.material=material;});
   }
-  addBox(group,w,h,d,material,x,y,z){
+
+  addBox(group,w,h,d,material,x,y,z) {
     const mesh=new this.THREE.Mesh(new this.THREE.BoxGeometry(w,h,d),material);
     mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
   }
-  addStuds(group,w,d,y,material){
+
+  addStuds(group,w,d,y,material) {
     for(let x=-w/2+.25;x<w/2;x+=.5)for(let z=-d/2+.25;z<d/2;z+=.5){
       const stud=new this.THREE.Mesh(new this.THREE.CylinderGeometry(.105,.105,.09,10),material);
       stud.position.set(x,y+.045,z);stud.castShadow=true;group.add(stud);
     }
   }
-  createPiece(type){
+
+  createPiece(type) {
     const p=this.catalog[type],g=new this.THREE.Group();
     if(type==='stairs'){
       for(let i=0;i<5;i++){
         const h=(i+1)*.25;
         this.addBox(g,p.w,h,p.d/5,this.woodMat,0,h/2,p.d/2-p.d/10-i*p.d/5);
       }
-    }else if(type==='door'){
+    } else if(type==='door'){
       this.addBox(g,.48,p.h,.32,this.woodMat,-.76,0,0);
       this.addBox(g,.48,p.h,.32,this.woodMat,.76,0,0);
       this.addBox(g,1.52,.35,.32,this.woodMat,0,p.h/2-.17,0);
       this.addBox(g,1.45,.12,.12,this.lightMat,0,-.8,-.19);
-    }else if(type==='window'){
+    } else if(type==='window'){
       this.addBox(g,p.w,p.h,p.d,this.woodMat,0,0,0);
       this.addBox(g,1.1,1.05,.08,this.glassMat,0,.12,-.2);
       this.addBox(g,1.25,.12,.12,this.lightMat,0,.12,-.25);
       this.addBox(g,.12,1.2,.12,this.lightMat,0,.12,-.25);
-    }else if(type==='wall'||type==='barrier'){
+    } else if(type==='pillar'){
+      this.addBox(g,.48,p.h-.2,.48,this.woodMat,0,0,0);
+      this.addBox(g,.7,.18,.7,this.lightMat,0,-p.h/2+.12,0);
+      this.addBox(g,.7,.18,.7,this.lightMat,0,p.h/2-.12,0);
+      this.addStuds(g,.7,.7,p.h/2-.2,this.lightMat);
+    } else if(type==='tower'){
+      // Four sturdy brick-built legs, cross braces and a raised lookout deck.
+      for(const x of [-1.65,1.65])for(const z of [-1.65,1.65]){
+        this.addBox(g,.42,p.h,.42,this.woodMat,x,0,z);
+        this.addBox(g,.58,.16,.58,this.lightMat,x,-p.h/2+.15,z);
+      }
+      for(const y of [-.6,.9]){
+        this.addBox(g,3.55,.18,.2,this.lightMat,0,y,-1.65);
+        this.addBox(g,3.55,.18,.2,this.lightMat,0,y,1.65);
+        this.addBox(g,.2,.18,3.55,this.lightMat,-1.65,y,0);
+        this.addBox(g,.2,.18,3.55,this.lightMat,1.65,y,0);
+      }
+      this.addBox(g,4,.22,4,this.woodMat,0,.7,0);
+      this.addStuds(g,4,4,.82,this.lightMat);
+      this.addBox(g,4,.2,.2,this.lightMat,0,1.8,-1.9);
+      this.addBox(g,4,.2,.2,this.lightMat,0,1.8,1.9);
+    } else if(type==='wall'||type==='barrier'){
       const courses=type==='wall'?5:2,courseH=p.h/courses;
       for(let row=0;row<courses;row++){
         this.addBox(g,p.w,courseH-.035,p.d,this.woodMat,0,-p.h/2+courseH*(row+.5),0);
-        // Contrasting seams make the wall read as oversized toy bricks.
         this.addBox(g,p.w+.015,.035,p.d+.015,this.lightMat,0,-p.h/2+courseH*(row+1),0);
       }
       this.addStuds(g,p.w,p.d,p.h/2-.08,this.lightMat);
-    }else if(type==='floor'){
+    } else if(type==='floor'){
       this.addBox(g,p.w,p.h,p.d,this.woodMat,0,0,0);
       this.addStuds(g,p.w,p.d,p.h/2,this.lightMat);
-    }else if(type==='roof'){
+    } else if(type==='roof'){
       this.addBox(g,p.w,p.h,p.d,this.woodMat,0,0,0);
       for(let x=-.8;x<=.8;x+=.4)this.addBox(g,.12,.12,p.d,this.lightMat,x,-.1,0);
     }
     return g;
   }
-  place(){
+
+  registerColliders(type,mesh,pos,size) {
+    const p=this.catalog[type],baseY=this.groundHeight(pos.x,pos.z);
+    if(!p.solid)return [];
+    if(type==='door'){
+      // Side jambs and a high lintel leave a walkable opening.
+      const colliders=[];
+      for(const side of [-.76,.76]){
+        const offset=new this.THREE.Vector3(side,0,0).applyAxisAngle(new this.THREE.Vector3(0,1,0),this.rotation);
+        colliders.push(this.collision.addBox(pos.x+offset.x,pos.z+offset.z,.24,.2,{
+          mesh,owner:mesh,rotation:this.rotation,minY:baseY,maxY:baseY+2.6
+        }));
+      }
+      colliders.push(this.collision.addBox(pos.x,pos.z,.78,.2,{
+        mesh,owner:mesh,rotation:this.rotation,minY:baseY+2.25,maxY:baseY+2.65
+      }));
+      return colliders;
+    }
+    return [this.collision.addBox(pos.x,pos.z,size.w/2,size.d/2,{
+      mesh,owner:mesh,rotation:this.rotation,minY:baseY,maxY:baseY+p.h
+    })];
+  }
+
+  place() {
     if(!this.active)return;
     if(!this.canPlace()){this.say('Platsen är blockerad eller du saknar trä.');return;}
-    const p=this.catalog[this.selected],pos=this.getPlacement(),size=this.dimensions();
-    const mesh=this.createPiece(this.selected);
-    mesh.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);mesh.rotation.y=this.rotation;this.scene.add(mesh);
-    let collider=null;
-    if(p.solid&&this.selected==='door'){
-      // Leave the doorway clear at ground level; only the two jambs block movement.
-      const offset=this.rotation%(Math.PI*2);
-      const sideA=new this.THREE.Vector3(-.76,0,0).applyAxisAngle(new this.THREE.Vector3(0,1,0),offset);
-      const sideB=new this.THREE.Vector3(.76,0,0).applyAxisAngle(new this.THREE.Vector3(0,1,0),offset);
-      collider=[
-        this.collision.addBox(pos.x+sideA.x,pos.z+sideA.z,.25,.22,{mesh,owner:mesh}),
-        this.collision.addBox(pos.x+sideB.x,pos.z+sideB.z,.25,.22,{mesh,owner:mesh})
-      ];
-    }else if(p.solid){
-      collider=[this.collision.addBox(pos.x,pos.z,size.w/2+.12,size.d/2+.12,{mesh,owner:mesh})];
-    }
-    this.inventory.wood-=p.cost;this.placed.push({mesh,collider});
-    this.inventory.onChange?.();this.inventory.onBuild?.();this.say(p.label+' placerad!');
+    const type=this.selected,p=this.catalog[type],pos=this.getPlacement(),size=this.dimensions();
+    const mesh=this.createPiece(type);
+    mesh.position.set(pos.x,this.groundHeight(pos.x,pos.z)+p.y,pos.z);
+    mesh.rotation.y=this.rotation;this.scene.add(mesh);
+    const colliders=this.registerColliders(type,mesh,pos,size);
+    const item={type,mesh,colliders,health:p.hp,maxHealth:p.hp,cost:p.cost};
+    this.placed.push(item);
+    this.inventory.wood-=p.cost;
+    this.inventory.onChange?.();this.inventory.onBuild?.();
+    this.say(p.label+' placerad!');
   }
-  demolish(){
+
+  removePiece(item,refund=0) {
+    if(!item)return;
+    this.scene.remove(item.mesh);
+    item.colliders.forEach(box=>this.collision.remove(box));
+    item.mesh.traverse(node=>{if(node.geometry)node.geometry.dispose();});
+    const index=this.placed.indexOf(item);
+    if(index!==-1)this.placed.splice(index,1);
+    if(refund)this.inventory.wood+=refund;
+    this.inventory.onChange?.();this.inventory.onRemove?.();
+  }
+
+  damagePiece(item,amount) {
+    if(!item||!this.placed.includes(item))return false;
+    item.health=Math.max(0,item.health-amount);
+    if(item.health===0){
+      this.removePiece(item,Math.floor(item.cost*.25));
+      this.say('En byggdel har förstörts!');
+      return true;
+    }
+    return false;
+  }
+
+  demolish() {
     let best=null,bestDistance=5.5;
     const facing=new this.THREE.Vector3(-Math.sin(this.player.yaw),0,-Math.cos(this.player.yaw));
     for(const item of this.placed){
@@ -129,9 +221,11 @@ export class BuildingSystem {
       if(distance<bestDistance&&distance>.1&&facing.dot(offset.normalize())>.05){best=item;bestDistance=distance;}
     }
     if(!best){this.say('Ingen egen byggdel framför dig.');return;}
-    this.scene.remove(best.mesh);if(best.collider)best.collider.forEach(box=>this.collision.remove(box));
-    this.placed.splice(this.placed.indexOf(best),1);
-    this.inventory.wood+=1;this.inventory.onChange?.();this.inventory.onRemove?.();this.say('Byggdelen revs. +1 trä');
+    this.removePiece(best,Math.max(1,Math.floor(best.cost*.5)));
+    this.say('Byggdelen revs. Resurser återvunna.');
   }
-  rotate(){this.rotation=(this.rotation+Math.PI/2)%(Math.PI*2);}
+
+  rotate() {
+    this.rotation=(this.rotation+Math.PI/2)%(Math.PI*2);
+  }
 }
