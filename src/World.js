@@ -49,7 +49,7 @@ export class World {
   }
 
   buildTerrain(){
-    const size=150,segments=180;
+    const size=150,segments=240;
     const geo=new THREE.PlaneGeometry(size,size,segments,segments);geo.rotateX(-Math.PI/2);
     const pos=geo.attributes.position;
     const colors=[];
@@ -84,7 +84,8 @@ export class World {
   }
 
   buildWater(){
-    this.water=new THREE.Mesh(new THREE.CircleGeometry(280,112),this.materials.water);
+    this.waterGeometry=new THREE.CircleGeometry(280,144);this.waterBase=this.waterGeometry.attributes.position.array.slice();
+    this.water=new THREE.Mesh(this.waterGeometry,this.materials.water);
     this.water.rotation.x=-Math.PI/2;this.water.position.y=-3.75;
     this.water.receiveShadow=true;this.scene.add(this.water);
     const horizon=new THREE.Mesh(new THREE.CircleGeometry(285,112),new THREE.MeshBasicMaterial({color:0x397f91}));
@@ -188,7 +189,7 @@ export class World {
     }
     // Small grass clumps break up the large flat patches without heavy geometry.
     const grassMat=new THREE.MeshStandardMaterial({color:0x789b55,roughness:1});
-    for(let i=0;i<100;i++){
+    for(let i=0;i<260;i++){
       const x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;
       if(Math.hypot(x,z)>68)continue;
       const tuft=new THREE.Group();
@@ -200,6 +201,16 @@ export class World {
     }
   }
 
+    // Small colourful flowers add scale and visual detail to clearings.
+    const flowerMats=[0xf2d36b,0xe9a4a8,0xe7e6d4].map(color=>new THREE.MeshStandardMaterial({color,roughness:.8}));
+    for(let i=0;i<95;i++){
+      const x=(Math.random()-.5)*118,z=(Math.random()-.5)*118;
+      if(Math.hypot(x,z)>65||this.heightAt(x,z)<-.7)continue;
+      const flower=new THREE.Group();
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,5),grassMat);stem.position.y=.14;flower.add(stem);
+      const bloom=new THREE.Mesh(new THREE.SphereGeometry(.11,7,6),flowerMats[i%flowerMats.length]);bloom.position.y=.31;flower.add(bloom);
+      flower.position.set(x,this.heightAt(x,z),z);this.scene.add(flower);
+    }
   buildLandmarks(){
     const wood=new THREE.MeshStandardMaterial({color:0x8b603e,roughness:.9});
     const stone=new THREE.MeshStandardMaterial({color:0x747c7d,roughness:.96});
@@ -246,6 +257,12 @@ export class World {
   update(dt){
     this.elapsed+=dt;
     this.water.position.y=-3.75+Math.sin(this.elapsed*.55)*.045;
+    const wave=this.waterGeometry.attributes.position;
+    for(let i=0;i<wave.count;i++){
+      const x=this.waterBase[i*3],z=this.waterBase[i*3+2];
+      wave.array[i*3+1]=this.waterBase[i*3+1]+Math.sin(x*.075+this.elapsed*1.2)*.055+Math.cos(z*.06-this.elapsed*.9)*.045;
+    }
+    wave.needsUpdate=true;
     for(const cloud of this.clouds){
       cloud.position.x+=cloud.userData.speed*dt;
       cloud.position.z+=Math.sin(this.elapsed*.12+cloud.position.x*.02)*dt*.035;
