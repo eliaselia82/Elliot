@@ -73,7 +73,9 @@ export class BuildingSystem {
     const p=this.catalog[this.selected],pos=this.getPlacement(),size=this.dimensions();
     if(this.inventory.wood<p.cost)return false;
     if(Math.hypot(pos.x-this.player.position.x,pos.z-this.player.position.z)<1.65)return false;
-    if(p.solid&&this.collision.overlapsBox(pos.x,pos.z,size.w/2,size.d/2,this.rotation))return false;
+    const baseY=this.groundHeight(pos.x,pos.z);
+    const minY=baseY+p.y-p.h/2,maxY=baseY+p.y+p.h/2;
+    if(this.collision.overlapsBox(pos.x,pos.z,size.w/2,size.d/2,this.rotation,null,minY,maxY))return false;
     return true;
   }
 
