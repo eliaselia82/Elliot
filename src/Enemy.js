@@ -57,7 +57,7 @@ export class Enemy {
       if(len>.2){vx=px/len;vz=pz/len;}
     }
     if(this.state!=='attack'&&(vx||vz)){
-      const next=this.collision.moveCircle(this.position,this.radius,vx*this.stats.speed*dt,vz*this.stats.speed*dt,[player,...actors.filter(actor=>actor!==this)]);
+      const next=this.collision.moveCircle(this.position,this.radius,vx*this.stats.speed*dt,vz*this.stats.speed*dt,[player,...actors.filter(actor=>actor!==this)],this.position.y,1.8*this.stats.scale);
       const separation=Math.hypot(next.x-player.position.x,next.z-player.position.z);
       if(separation>this.radius+.48){this.position.x=next.x;this.position.z=next.z;}
       this.group.rotation.y=Math.atan2(-vx,-vz);
