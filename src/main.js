@@ -7,6 +7,9 @@ import {BuildingSystem} from './BuildingSystem.js';
 import {CameraController} from './CameraController.js';
 import {Inventory} from './Inventory.js';
 import {ExpansionWorld} from './Expansion.js';
+import {JaegerResourceSystem} from './Resource.js';
+import {JaegerAssembly} from './JaegerAssembly.js';
+import {JAEGER_PARTS} from './JaegerParts.js';
 
 // ------------------------------------------------------------
 // Renderer, lighting and world
@@ -37,7 +40,7 @@ const expansion=new ExpansionWorld({THREE,scene,groundHeight:(x,z)=>world.height
 const keys={};
 const ui={
   wood:document.getElementById('wood'),stone:document.getElementById('stone'),metal:document.getElementById('metal'),
-  builds:document.getElementById('builds'),health:document.getElementById('health'),
+  builds:document.getElementById('builds'),jaegerParts:document.getElementById('jaeger-parts'),health:document.getElementById('health'),
   hunger:document.getElementById('hunger'),stamina:document.getElementById('stamina'),staminaFill:document.getElementById('stamina-fill'),day:document.getElementById('day'),
   message:document.getElementById('message'),quest:document.getElementById('quest'),
   healthFill:document.getElementById('health-fill'),hungerFill:document.getElementById('hunger-fill'),
@@ -48,6 +51,7 @@ let dayTime=0,hungerClock=0,damageClock=0,gameOver=false,locked=false;
 let questDone=false;
 function updateHud(){
   ui.wood.textContent=inventory.count('wood');ui.stone.textContent=inventory.count('stone');ui.metal.textContent=inventory.count('metal');
+  if(ui.jaegerParts)ui.jaegerParts.textContent=JAEGER_PARTS.reduce((n,part)=>n+Math.min(1,inventory.count(part.id)),0)+'/6';
   ui.builds.textContent=buildCount;ui.health.textContent=Math.ceil(health);
   ui.hunger.textContent=Math.ceil(hunger);ui.stamina.textContent=Math.ceil(player.stamina);ui.staminaFill.style.width=player.stamina+'%';
   ui.healthFill.style.width=health+'%';ui.hungerFill.style.width=hunger+'%';
@@ -60,6 +64,8 @@ function say(message){
 }
 const player=new Player({THREE,scene,collision,say,onHealth:value=>{health=value;updateHud();},groundHeight:(x,z)=>world.heightAt(x,z)});
 const inventory=new Inventory();
+const jaegerResources=new JaegerResourceSystem({THREE,scene,groundHeight:(x,z)=>world.heightAt(x,z),say});
+const jaegerAssembly=new JaegerAssembly({THREE,scene,collision,inventory,player,groundHeight:(x,z)=>world.heightAt(x,z),say});
 player.setTool(inventory.equipped||'hand');
 inventory.onChange=()=>{inventory.save();updateHud();renderInventory();};
 inventory.onBuild=()=>{buildCount++;updateHud();};
@@ -104,7 +110,7 @@ function costText(cost){
 function renderInventory(){
  if(!slotGrid)return;
  slotGrid.innerHTML=inventory.slots.map((slot,i)=>{
-  const icons={wood:'🪵',stone:'🪨',metal:'⛓️',workbench:'🛠️',axe:'🪓',pickaxe:'⛏️',sword:'⚔️'};
+  const icons={wood:'🪵',stone:'🪨',metal:'⛓️',workbench:'🛠️',axe:'🪓',pickaxe:'⛏️',sword:'⚔️',jaeger_left_arm:'🦾',jaeger_right_arm:'🦾',jaeger_left_leg:'🦿',jaeger_right_leg:'🦿',jaeger_torso:'🛡️',jaeger_head:'🤖'};
   return '<div class="backpack-slot"><small>'+(i+1)+'</small>'+(slot?(icons[slot.id]||'📦')+'<b>'+slot.count+'</b>':'<span>—</span>')+'<em>'+(slot?slot.id:'')+'</em></div>';
  }).join('');
  recipeList.innerHTML=recipes.map(r=>{
@@ -187,6 +193,8 @@ function endGame(){
   document.exitPointerLock?.();
 }
 function gather(){
+  if(jaegerResources.collectNearest(player,inventory)){updateHud();renderInventory();return;}
+  if(jaegerAssembly.interact()){updateHud();renderInventory();return;}
   let best=null,bestDistance=3.5;
   for(const item of world.resources){
     const d=Math.hypot(player.position.x-item.x,player.position.z-item.z);
@@ -242,7 +250,7 @@ document.getElementById('gather-button').addEventListener('click',gather);
 document.getElementById('attack-button').addEventListener('click',()=>player.attack(enemies));
 function update(dt){
   if(gameOver)return;
-  dayTime+=dt;world.update(dt);expansion.update(dt);
+  dayTime+=dt;world.update(dt);expansion.update(dt);jaegerResources.update(dt,dayTime);
   const day=Math.floor(dayTime/180)+1,phase=(dayTime%180)/180;
   const daylight=(Math.sin(phase*Math.PI*2-Math.PI/2)+1)/2;
   ui.day.textContent=day;ui.clock.textContent=daylight>.25?'DAG':'NATT';
