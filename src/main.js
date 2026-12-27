@@ -38,7 +38,7 @@ const keys={};
 const ui={
   wood:document.getElementById('wood'),stone:document.getElementById('stone'),metal:document.getElementById('metal'),
   builds:document.getElementById('builds'),health:document.getElementById('health'),
-  hunger:document.getElementById('hunger'),day:document.getElementById('day'),
+  hunger:document.getElementById('hunger'),stamina:document.getElementById('stamina'),staminaFill:document.getElementById('stamina-fill'),day:document.getElementById('day'),
   message:document.getElementById('message'),quest:document.getElementById('quest'),
   healthFill:document.getElementById('health-fill'),hungerFill:document.getElementById('hunger-fill'),
   clock:document.getElementById('clock'),enemyCount:document.getElementById('enemy-count')
@@ -49,7 +49,7 @@ let questDone=false;
 function updateHud(){
   ui.wood.textContent=inventory.count('wood');ui.stone.textContent=inventory.count('stone');ui.metal.textContent=inventory.count('metal');
   ui.builds.textContent=buildCount;ui.health.textContent=Math.ceil(health);
-  ui.hunger.textContent=Math.ceil(hunger);
+  ui.hunger.textContent=Math.ceil(hunger);ui.stamina.textContent=Math.ceil(player.stamina);ui.staminaFill.style.width=player.stamina+'%';
   ui.healthFill.style.width=health+'%';ui.hungerFill.style.width=hunger+'%';
   ui.enemyCount.textContent=enemies.filter(e=>!e.dead).length;
   ui.quest.textContent=questDone?'Uppdrag klart! Utforska ön och bygg vidare.':`Uppdrag: samla 10 trä, 6 sten och bygg 3 delar (${Math.min(inventory.count('wood'),10)}/10 trä · ${Math.min(inventory.count('stone'),6)}/6 sten · ${Math.min(buildCount,3)}/3 bygg)`;
@@ -256,7 +256,7 @@ function update(dt){
     damageClock+=dt;
     if(damageClock>1.5){player.damage(1);damageClock=0;if(player.health<=0)endGame();}
   }
-  player.update(dt,keys,dayTime,enemies);
+  player.update(dt,keys,dayTime,enemies);ui.stamina.textContent=Math.ceil(player.stamina);ui.staminaFill.style.width=player.stamina+'%';
   player.position.x=Math.max(-70,Math.min(70,player.position.x));
   player.position.z=Math.max(-70,Math.min(70,player.position.z));
   for(const enemy of enemies)enemy.update(dt,player,dayTime,enemies);
