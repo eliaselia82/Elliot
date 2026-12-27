@@ -1,35 +1,85 @@
 <!doctype html>
 <html lang="sv">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Blockvärlden – Överlevnad</title>
-  <style>
-    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial;background:#8bd0f0;color:#fff}
-    canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #183326}
-    .panel{background:#10251dcc;border:1px solid #ffffff44;border-radius:12px;padding:10px 14px;backdrop-filter:blur(6px)}
-    #brand{position:absolute;top:14px;left:14px;font-weight:900;font-size:20px;letter-spacing:.5px}
-    #stats{position:absolute;top:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-    #inventory{position:absolute;left:14px;bottom:14px;line-height:1.8}
-    #help{position:absolute;right:14px;bottom:14px;max-width:280px;line-height:1.6;font-size:13px}
-    #message{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-weight:800;font-size:20px;text-align:center;opacity:0;transition:opacity .2s}
-    #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px}
-    #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#173c4dcc,#10251ddd);z-index:5}
-    #start .card{max-width:520px;margin:20px;text-align:center;padding:30px;border-radius:20px;background:#142e27;border:1px solid #ffffff55;box-shadow:0 20px 70px #0008}
-    button{border:0;border-radius:10px;padding:13px 22px;background:#f4c542;color:#25351f;font-weight:900;font-size:16px;cursor:pointer}
-    #start p{color:#d5e8d8;line-height:1.6}
-    @media(max-width:650px){#help{display:none}#stats{left:14px;top:62px;right:auto;justify-content:flex-start}#brand{font-size:17px}#inventory{font-size:13px}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blockvärlden – Öns äventyr</title>
+<style>
+:root{--ink:#172a2a;--glass:#17352edb;--line:#ffffff42;--gold:#ffd45a;--mint:#8cf0b4}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#85d5f3;color:white;font-family:Inter,system-ui,Arial,sans-serif}
+canvas{display:block;width:100%;height:100%}button{font:inherit;cursor:pointer;border:0}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #172a2a88}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px #10251c33;backdrop-filter:blur(10px)}
+#brand{position:absolute;top:16px;left:16px;padding:10px 15px;font-weight:1000;letter-spacing:.7px;font-size:17px}
+#brand small{display:block;font-size:9px;letter-spacing:2px;color:#c9e8d5}
+#top-right{position:absolute;right:16px;top:16px;display:flex;gap:8px;align-items:flex-start}
+.stat{min-width:94px;padding:9px 12px;font-weight:900;font-size:13px}
+.stat small{display:block;color:#d4eadb;font-size:9px;letter-spacing:1.2px;margin-bottom:3px}
+.bar{height:5px;background:#ffffff33;border-radius:8px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:#71e49a;border-radius:8px;transition:width .2s}
+#hunger-fill{background:#ffcb60}
+#quest{position:absolute;top:90px;left:16px;max-width:330px;padding:10px 13px;font-size:12px;line-height:1.5;color:#e5f4e8}
+#inventory{position:absolute;left:16px;bottom:18px;padding:11px 15px;font-size:13px;line-height:1.9;min-width:155px}
+#inventory b{color:#ffe28a;font-size:15px}
+#inventory .heading{font-size:9px;letter-spacing:1.7px;color:#c7e5d2;font-weight:900}
+#help{position:absolute;right:16px;bottom:18px;padding:12px 14px;max-width:230px;font-size:11px;line-height:1.8;color:#e3f2e7}
+#help b{color:#ffdc75;letter-spacing:1px;font-size:10px}
+#message{position:absolute;top:22%;left:50%;transform:translate(-50%,-10px);opacity:0;padding:11px 20px;border-radius:30px;background:#17352eeF;border:1px solid #ffffff55;font-weight:900;font-size:16px;transition:.2s}
+#message.show{opacity:1;transform:translate(-50%,0)}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;color:#fff;text-shadow:0 1px 5px #000}
+#hotbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+.slot{width:58px;height:58px;border-radius:12px;border:2px solid #ffffff66;background:#17352edb;color:#fff;display:grid;place-items:center;position:relative;font-size:23px;box-shadow:0 5px 12px #0003}
+.slot small{position:absolute;left:5px;top:2px;font-size:9px;color:#ffe28a}.slot.selected{border:3px solid var(--gold);background:#52613bdc;transform:translateY(-5px)}
+#action-buttons{display:none;position:absolute;right:15px;bottom:18px;gap:8px;pointer-events:auto}
+#action-buttons button{width:54px;height:54px;border-radius:50%;background:#17352edb;border:1px solid #ffffff66;color:white;font-weight:900}
+#start,#pause,#game-over{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(130deg,#102d38d9,#12251edb);padding:20px}
+.hidden{display:none!important}
+.card{width:min(590px,100%);padding:30px;border-radius:26px;background:linear-gradient(145deg,#244e3b,#142e2b);border:1px solid #ffffff55;box-shadow:0 25px 90px #0008;text-align:center}
+.logo{font-size:55px;filter:drop-shadow(0 8px 4px #0004)}
+h1{margin:7px 0 4px;font-size:clamp(28px,6vw,46px);letter-spacing:1px;font-weight:1000}
+.subtitle{color:#bfe7ce;font-weight:800;letter-spacing:3px;font-size:10px}
+.card p{color:#d8ecdf;line-height:1.65;font-size:14px}
+.primary{padding:14px 28px;border-radius:13px;background:linear-gradient(#ffe17c,#ffbd3e);color:#293a2b;font-weight:1000;font-size:15px;box-shadow:0 5px 0 #b87927;margin-top:10px}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:17px 0}
+.pills span{padding:7px 10px;border:1px solid #ffffff33;background:#ffffff10;border-radius:20px;font-size:11px;color:#e6f4e9}
+#pause .card{width:min(420px,100%)}
+#game-over .card{width:min(440px,100%)}
+@media(max-width:850px){#help{display:none}#action-buttons{display:flex}#inventory{bottom:88px}#hotbar{bottom:15px;left:50%;transform:translateX(-50%)}.slot{width:45px;height:48px;font-size:18px}#quest{top:82px;max-width:260px;font-size:10px}}
+@media(max-width:560px){#brand{font-size:13px;top:9px;left:9px}#top-right{top:9px;right:9px;gap:4px}.stat{min-width:72px;padding:7px;font-size:11px}#quest{left:9px;top:68px;max-width:220px;padding:7px 9px}#inventory{left:9px;bottom:78px;padding:7px 10px;font-size:11px;min-width:120px}#hotbar{gap:3px}.slot{width:39px;height:43px;border-radius:9px}#action-buttons{right:9px;bottom:79px;flex-direction:column}#action-buttons button{width:45px;height:45px}}
+</style>
 </head>
 <body>
-  <div id="start"><div class="card"><div style="font-size:44px">🌲 🧱 ⛏️</div><h1>BLOCKVÄRLDEN</h1><p>Utforska ön, samla trä och sten och bygg ditt eget lilla skydd. En första spelbar 3D-prototyp!</p><p><b>WASD</b> gå · <b>Mus</b> titta · <b>Space</b> hoppa · <b>E</b> samla · <b>B</b> byggläge · <b>Klick</b> placera</p><button id="play">SPELA</button></div></div>
-  <div id="hud">
-    <div id="brand" class="panel">🧱 BLOCKVÄRLDEN</div>
-    <div id="stats"><div class="panel">❤️ <span id="health">100</span></div><div class="panel">🍎 Mat <span id="hunger">100</span></div><div class="panel">☀️ Dag <span id="day">1</span></div></div>
-    <div id="inventory" class="panel">🎒 INVENTARIE<br>🪵 Trä: <b id="wood">0</b><br>🪨 Sten: <b id="stone">0</b><br>🏠 Byggdelar: <b id="builds">0</b></div>
-    <div id="help" class="panel"><b>KONTROLLER</b><br>WASD – gå · Mus – kamera<br>Space – hoppa · E – samla · F – attack<br>B – byggläge · 1–5 del · Klick – bygg<br>R – rotera · Högerklick – riv · Mushjul – zoom<br>Samla mat med E nära buskar<br>Undvik nattens skogsvarelser!<br>Esc – släpp musen</div>
-    <div id="message"></div><div id="crosshair">+</div>
-  </div>
-  <script type="module" src="./src/main.js"></script>
-</body>
-</html>
+<div id="start">
+ <div class="card">
+  <div class="logo">🌲 🧱 🏔️</div><div class="subtitle">ETT LEKFULLT Ö-ÄVENTYR</div>
+  <h1>BLOCKVÄRLDEN</h1>
+  <p>Utforska en färgglad ö, samla resurser, upptäck skogsvarelser och bygg ditt eget lilla fort av stora klossar.</p>
+  <div class="pills"><span>🌳 Levande skog</span><span>🧱 Klossbygge</span><span>🌙 Dag & natt</span><span>👾 Varelser</span></div>
+  <p><b>WASD</b> gå · <b>Mus</b> titta · <b>Space</b> hoppa · <b>E</b> samla · <b>F</b> försvara dig · <b>B</b> byggläge</p>
+  <button class="primary" id="play">STARTA ÄVENTYRET</button>
+ </div>
+</div>
+<div id="pause" class="hidden"><div class="card"><div class="logo">⏸️</div><h1>PAUS</h1><p>Spelet är pausat. Klicka nedan för att fortsätta.</p><button class="primary" id="resume">FORTSÄTT</button></div></div>
+<div id="game-over" class="hidden"><div class="card"><div class="logo">🌟</div><h1>ÄVENTYRET SLUTAR</h1><p>Du kan börja om och utforska ön igen.</p><button class="primary" onclick="location.reload()">SPELA IGEN</button></div></div>
+<div id="hud">
+ <div id="brand" class="glass">🧱 BLOCKVÄRLDEN <small>ÖNS ÄVENTYR</small></div>
+ <div id="top-right">
+  <div class="stat glass"><small>❤️ HÄLSA</small><span id="health">100</span><div class="bar"><i id="health-fill"></i></div></div>
+  <div class="stat glass"><small>🍎 MAT</small><span id="hunger">100</span><div class="bar"><i id="hunger-fill"></i></div></div>
+  <div class="stat glass"><small>☀️ <span id="clock">DAG</span></small>Dag <span id="day">1</span></div>
+ </div>
+ <div id="quest" class="glass">Uppdrag: samla 10 trä, 6 sten och bygg 3 delar.</div>
+ <div id="inventory" class="glass"><div class="heading">🎒 RYGGSÄCK</div>🪵 Trä: <b id="wood">0</b><br>🪨 Sten: <b id="stone">0</b><br>🧱 Byggdelar: <b id="builds">0</b><br>👾 Varelser: <b id="enemy-count">0</b></div>
+ <div id="help" class="glass"><b>KONTROLLER</b><br>WASD – rörelse · Mus – kamera<br>Space – hoppa · Mushjul – zoom<br>E – samla · F – försvara dig<br>B – byggläge · 1–7 – byggdel<br>R – rotera · Q/högerklick – riv<br>Vänsterklick – placera<br>Esc – pausa/släpp musen</div>
+ <div id="message"></div><div id="crosshair">✛</div>
+ <div id="hotbar">
+  <button class="slot selected" data-part="wall" title="Vägg"><small>1</small>🧱</button>
+  <button class="slot" data-part="floor" title="Golv"><small>2</small>🟫</button>
+  <button class="slot" data-part="roof" title="Tak"><small>3</small>🏠</button>
+  <button class="slot" data-part="stairs" title="Trappa"><small>4</small>🪜</button>
+  <button class="slot" data-part="barrier" title="Barriär"><small>5</small>🚧</button>
+  <button class="slot" data-part="door" title="Dörr"><small>6</small>🚪</button>
+  <button class="slot" data-part="window" title="Fönster"><small>7</small>🪟</button>
+ </div>
+ <div id="action-buttons"><button id="gather-button">E<br>✋</button><button id="attack-button">F<br>✨</button><button id="build-toggle">B<br>🧱</button></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
